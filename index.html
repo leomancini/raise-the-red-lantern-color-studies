@@ -136,7 +136,7 @@
 <script>
   const PAGES = ["red", "rose", "amber", "gold", "grey", "white", "blue", "purple", "black"];
   const WASH = {"red": "#c2200a", "rose": "#e7a79b", "amber": "#c37d38", "gold": "#d79a2b", "grey": "#8d847b", "white": "#dfe3dc", "blue": "#1c6fa0", "purple": "#7d3fc0", "black": "#10201f"};   // each page's colour wash, for its reflection
-  const STRENGTH = {"red": 45, "rose": 40, "amber": 45, "gold": 45, "grey": 25, "white": 20, "blue": 40, "purple": 45, "black": 25};   // matches --wash-strength in each page
+  const STRENGTH = {"red": 45, "rose": 40, "amber": 45, "gold": 45, "grey": 25, "white": 20, "blue": 10, "purple": 45, "black": 25};   // matches --wash-strength in each page
   const EDGE = 2;   // copies of the far end placed at each side, so the row can loop without a visible seam
   const row = document.getElementById("row");
   const title = (page) => page[0].toUpperCase() + page.slice(1);
