@@ -90,8 +90,14 @@
     border-radius: clamp(8px, 1vw, 16px);                /* same rounded corners as the card */
     overflow: hidden;
     opacity: .6;
-    -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
-            mask-image: linear-gradient(to bottom, #000, transparent);
+    filter: blur(clamp(5px, .6vw, 9px));                 /* feather the shape itself, so no hard edge */
+    /* fade out downwards, and soften towards the left and right ends */
+    -webkit-mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / .35) 45%, transparent),
+                        linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+            mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / .35) 45%, transparent),
+                        linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-composite: source-in;
+            mask-composite: intersect;
     pointer-events: none;
   }
   .reflection::before {                                  /* the blurred image sits inside the rounded shape */
