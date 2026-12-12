@@ -87,13 +87,23 @@
     top: calc(100% + clamp(6px, .8vw, 12px));
     left: 0; right: 0;
     height: clamp(3rem, 11vh, 7rem);
-    background: var(--img) center bottom / 100% auto no-repeat;
+    border-radius: clamp(8px, 1vw, 16px);                /* same rounded corners as the card */
+    overflow: hidden;
+    opacity: .6;
+    -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+            mask-image: linear-gradient(to bottom, #000, transparent);
+    pointer-events: none;
+  }
+  .reflection::before {                                  /* the blurred image sits inside the rounded shape */
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background:
+      linear-gradient(var(--wash), var(--wash)),
+      var(--img) center bottom / 100% auto no-repeat;
+    background-blend-mode: color, normal;                /* same colour wash as the page above it */
     transform: scaleY(-1);
     filter: blur(clamp(8px, 1.1vw, 16px));
-    opacity: .6;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000);
-            mask-image: linear-gradient(to bottom, transparent, #000);
-    pointer-events: none;
   }
 
   .frame iframe {
@@ -108,6 +118,7 @@
 <div class="row" id="row"></div>
 <script>
   const PAGES = ["red", "rose", "amber", "gold", "grey", "white", "blue", "purple", "black"];
+  const WASH = {"red": "#c2200a", "rose": "#e7a79b", "amber": "#c37d38", "gold": "#d79a2b", "grey": "#8d847b", "white": "#dfe3dc", "blue": "#1c6fa0", "purple": "#7d3fc0", "black": "#10201f"};   // each page's colour wash, for its reflection
   const EDGE = 2;   // copies of the far end placed at each side, so the row can loop without a visible seam
   const row = document.getElementById("row");
   const title = (page) => page[0].toUpperCase() + page.slice(1);
@@ -141,7 +152,7 @@
         <button class="full" aria-label="Open ${title(page)} full screen in a new tab" title="Full screen">${ICON.full}</button>
       </div>
       <div class="frame"><iframe src="${page}.html?nofade" title="${title(page)}"></iframe></div>
-      <div class="reflection" style="--img: url(bg-${page}.webp)"></div>`;
+      <div class="reflection" style="--img: url(bg-${page}.webp); --wash: color-mix(in srgb, ${WASH[page]} 70%, transparent)"></div>`;
     row.append(card);
     return card;
   });

@@ -1,5 +1,5 @@
 /* Colour tributes — shared styles.
-   Each page sets: --c1..--c5 (palette), --ink, --glow, --bg, and --blend-top/-big/-bottom/-meta. */
+   Each page sets: --c1..--c5 (palette), --ink, --glow, --bg, --wash, and --blend-top/-big/-bottom/-meta. */
 
 * { box-sizing: border-box; margin: 0; }
 
@@ -31,9 +31,13 @@ body {
   user-select: none;
   cursor: default;
   /* generated image, with a palette gradient underneath in case it is missing */
+  /* colour wash over the whole image: the page's hue replaces the image's own colours */
+  --wash-layer: color-mix(in srgb, var(--wash, var(--c3)) var(--wash-strength, 70%), transparent);
   background:
+    linear-gradient(var(--wash-layer), var(--wash-layer)),
     var(--bg) center / cover no-repeat,
     radial-gradient(120% 90% at 50% 35%, var(--c4), var(--c3) 35%, var(--c2) 65%, var(--c1));
+  background-blend-mode: color, normal, normal;
   /* start black; texts.js adds .ready once image, fonts and text are in place */
   opacity: 0;
   transition: opacity 5s ease-in-out;
