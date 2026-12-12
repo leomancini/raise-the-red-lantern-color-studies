@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Red</title>
 <link rel="icon" type="image/svg+xml" href="favicon-red.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Colour tributes">
+<meta property="og:url" content="https://rtrl-tribute.leo.gd/">
+<meta property="og:image" content="https://rtrl-tribute.leo.gd/og-red.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  // Link preview follows the card in the URL: index.html#blue gets Blue's Open Graph image.
+  // Only previewers that run scripts see this (the #part is never sent to the server);
+  // the rest get the red image above.
+  const setPreview = (page) => {
+    const set = (key, value) => document.querySelector(`meta[property="og:${key}"]`).setAttribute("content", value);
+    set("title", page[0].toUpperCase() + page.slice(1));
+    set("image", `https://rtrl-tribute.leo.gd/og-${page}.jpg`);
+    set("url", `https://rtrl-tribute.leo.gd/#${page}`);
+  };
+  if (/^#[a-z]+$/.test(location.hash)) setPreview(location.hash.slice(1));
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; background: #000; overflow: hidden; }
@@ -205,6 +224,7 @@
     cards.forEach((c) => c.classList.toggle("current", c === card));
     document.title = title(PAGES[+card.dataset.index]);  // tab title is just the colour
     history.replaceState(null, "", "#" + PAGES[+card.dataset.index]);   // a reload comes back to this card
+    setPreview(PAGES[+card.dataset.index]);
   };
   const nearest = () => {
     const mid = row.scrollLeft + row.clientWidth / 2;
