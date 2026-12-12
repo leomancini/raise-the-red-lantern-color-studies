@@ -80,6 +80,22 @@
     border-radius: clamp(8px, 1vw, 16px);
     overflow: hidden;
   }
+  /* a soft mirror image under each card: the page's background, flipped, blurred and fading out */
+  .card { position: relative; }
+  .reflection {
+    position: absolute;
+    top: calc(100% + clamp(6px, .8vw, 12px));
+    left: 0; right: 0;
+    height: clamp(3rem, 11vh, 7rem);
+    background: var(--img) center bottom / 100% auto no-repeat;
+    transform: scaleY(-1);
+    filter: blur(clamp(8px, 1.1vw, 16px));
+    opacity: .6;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000);
+            mask-image: linear-gradient(to bottom, transparent, #000);
+    pointer-events: none;
+  }
+
   .frame iframe {
     width: 100%; height: 100%; border: 0; display: block;
     pointer-events: none;                                /* swipes go to the row, not into the page */
@@ -124,7 +140,8 @@
         <span class="name">${title(page)}</span>
         <button class="full" aria-label="Open ${title(page)} full screen in a new tab" title="Full screen">${ICON.full}</button>
       </div>
-      <div class="frame"><iframe src="${page}.html?nofade" title="${title(page)}"></iframe></div>`;
+      <div class="frame"><iframe src="${page}.html?nofade" title="${title(page)}"></iframe></div>
+      <div class="reflection" style="--img: url(bg-${page}.webp)"></div>`;
     row.append(card);
     return card;
   });
