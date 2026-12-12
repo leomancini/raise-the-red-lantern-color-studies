@@ -35,10 +35,11 @@ body {
      page) so a second strong colour in the picture — a red lantern, a lit doorway — still comes through */
   --wash-layer: color-mix(in srgb, var(--wash, var(--c3)) var(--wash-strength, 40%), transparent);
   background:
+    var(--accent, none) center / cover no-repeat,        /* the image's key accent colour, untouched by the wash */
     linear-gradient(var(--wash-layer), var(--wash-layer)),
     var(--bg) center / cover no-repeat,
     radial-gradient(120% 90% at 50% 35%, var(--c4), var(--c3) 35%, var(--c2) 65%, var(--c1));
-  background-blend-mode: color, normal, normal;
+  background-blend-mode: normal, color, normal, normal;
   /* start black; texts.js adds .ready once image, fonts and text are in place */
   opacity: 0;
   transition: opacity 5s ease-in-out;

@@ -29,3 +29,5 @@ Live: https://rtrl-tribute.leo.gd
 5. Each page takes its palette from its image and sets its own blend modes for the type.
 
 Pushing to `main` deploys the site.
+
+`process/accents.sh` cuts each image's key accent colour (a red lantern, a lit door) out of the full-size original into a see-through `accent-*.webp`. The pages lay it over the colour wash, so the wash tints everything but the accent.
