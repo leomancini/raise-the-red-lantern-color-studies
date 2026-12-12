@@ -1,11 +1,263 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Raise The Red Lantern Tribute</title>
-  </head>
-  <body>
-    Hello world!
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red</title>
+<link rel="icon" type="image/svg+xml" href="favicon-red.svg">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body {
+    color: #efe9df;
+    font: 700 clamp(.95rem, 1.4vw, 1.4rem)/1 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-user-select: none; user-select: none;
+    cursor: grab;
+  }
+
+  /* one horizontal row of cards; swipe, scroll, drag or use the arrow keys — it loops forever */
+  .row {
+    --card: min(78vw, calc(72vh * 16 / 9));
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 3rem);
+    padding-inline: calc((100vw - var(--card)) / 2);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    /* the only fade: the whole gallery comes up from black once everything has loaded */
+    opacity: 0;
+    transition: opacity 5s ease-in-out;
+  }
+  .row::-webkit-scrollbar { display: none; }
+  .row.ready { opacity: 1; }
+
+  .card {
+    flex: 0 0 var(--card);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    opacity: .35;
+    transform: scale(.94);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .card.current { opacity: 1; transform: none; }
+  .row.jump .card { transition: none; }                  /* no flicker when looping round */
+
+  /* title above each card, with two icon buttons */
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 .15em .7em;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+  }
+  .tools { display: flex; gap: .9em; }
+  button {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: 1.5em; height: 1.5em;
+    cursor: pointer;
+    opacity: .65;
+    transition: opacity .2s ease;
+  }
+  button:hover, button:focus-visible { opacity: 1; }
+  button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  button .done { display: none; }
+  button.copied .idle { display: none; }
+  button.copied .done { display: block; }
+
+  .frame {
+    aspect-ratio: 16 / 9;
+    border-radius: clamp(8px, 1vw, 16px);
+    overflow: hidden;
+  }
+  .frame iframe {
+    width: 100%; height: 100%; border: 0; display: block;
+    pointer-events: none;                                /* swipes go to the row, not into the page */
+  }
+
+  @media (prefers-reduced-motion: reduce) { .row { transition: none; } }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<script>
+  const PAGES = ["red", "rose", "amber", "gold", "grey", "white", "blue", "purple", "black"];
+  const EDGE = 2;   // copies of the far end placed at each side, so the row can loop without a visible seam
+  const row = document.getElementById("row");
+  const title = (page) => page[0].toUpperCase() + page.slice(1);
+
+  const ICON = {
+    link: '<svg class="idle" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>'
+        + '<svg class="done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  };
+
+  // Load every background at once, before anything is shown.
+  const images = PAGES.map((p) => new Promise((done) => {
+    const im = new Image(); im.onload = im.onerror = done; im.src = `bg-${p}.webp`;
+  }));
+
+  // DOM order: [last EDGE pages as copies] [all pages] [first EDGE pages as copies]
+  const N = PAGES.length;
+  const order = [];
+  for (let k = -EDGE; k < N + EDGE; k++) order.push({ index: ((k % N) + N) % N, copy: k < 0 || k >= N });
+
+  const cards = order.map(({ index, copy }) => {
+    const page = PAGES[index];
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.index = index;
+    if (copy) card.dataset.copy = "1";
+    card.innerHTML = `
+      <div class="bar">
+        <span>${title(page)}</span>
+        <span class="tools">
+          <button class="link" aria-label="Copy link to ${title(page)}" title="Copy link">${ICON.link}</button>
+          <button class="full" aria-label="Open ${title(page)} full screen in a new tab" title="Full screen">${ICON.full}</button>
+        </span>
+      </div>
+      <div class="frame"><iframe src="${page}.html?nofade" title="${title(page)}"></iframe></div>`;
+    row.append(card);
+    return card;
+  });
+  const real = (index) => cards.find((c) => +c.dataset.index === index && !c.dataset.copy);
+  const centreOf = (card) => card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2;
+
+  // ---- buttons ----
+  row.addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    const page = PAGES[+button.closest(".card").dataset.index];
+    if (button.classList.contains("full")) {
+      window.open(`${page}.html?fullscreen`, "_blank", "noopener");
+    } else {
+      const url = new URL(`${page}.html`, location.href).href;
+      const flash = () => { button.classList.add("copied"); setTimeout(() => button.classList.remove("copied"), 1400); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(flash, () => {});
+      else {                                             // older browsers and file:// pages
+        const t = Object.assign(document.createElement("textarea"), { value: url });
+        document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); flash();
+      }
+    }
+  });
+
+  // ---- position ----
+  let current = null;
+  let pos = 0;                                           // DOM index of the card we are on or heading to
+  const setCurrent = (card) => {
+    if (card === current) return;
+    current = card;
+    cards.forEach((c) => c.classList.toggle("current", c === card));
+    document.title = title(PAGES[+card.dataset.index]);  // tab title is just the colour
+  };
+  const nearest = () => {
+    const mid = row.scrollLeft + row.clientWidth / 2;
+    return cards.reduce((a, b) =>
+      Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) <= Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) ? a : b);
+  };
+
+  let anim = null, dragging = false;
+  const free = () => { row.style.scrollSnapType = "none"; };
+  const snap = () => { if (!anim && !dragging) row.style.scrollSnapType = ""; };
+
+  // Swap a copy for the real card it stands for, keeping whatever offset the row has right now.
+  const unwrap = () => {
+    const card = cards[pos];
+    if (!card.dataset.copy) return;
+    const twin = real(+card.dataset.index);
+    row.classList.add("jump");
+    free();
+    row.scrollLeft += centreOf(twin) - centreOf(card);
+    pos = cards.indexOf(twin);
+    setCurrent(twin);
+    requestAnimationFrame(() => requestAnimationFrame(() => { row.classList.remove("jump"); snap(); }));
+  };
+
+  // Our own short glide: starts on the same frame as the key press and can be re-aimed mid-flight.
+  const glide = (to, ms = 240) => {
+    cancelAnimationFrame(anim);
+    free();
+    const from = row.scrollLeft, t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / ms);
+      row.scrollLeft = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      if (k < 1) { anim = requestAnimationFrame(tick); return; }
+      anim = null;
+      unwrap();
+      snap();
+    };
+    anim = requestAnimationFrame(tick);
+  };
+
+  const step = (dir) => {
+    unwrap();                                            // never step from a copy, so there is always a next card
+    pos += dir;
+    setCurrent(cards[pos]);                              // title and highlight respond immediately
+    glide(centreOf(cards[pos]));
+  };
+  addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); step(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+  });
+
+  // Swipes and trackpad scrolling: follow the row, then unwrap once it comes to rest.
+  let timer;
+  const settle = () => {
+    if (anim || dragging) return;
+    pos = cards.indexOf(nearest());
+    setCurrent(cards[pos]);
+    unwrap();
+  };
+  row.addEventListener("scroll", () => {
+    if (anim) return;
+    setCurrent(nearest());
+    clearTimeout(timer);
+    timer = setTimeout(settle, 120);                     // fallback where "scrollend" is missing
+  });
+  row.addEventListener("scrollend", settle);
+
+  const place = (card) => {                              // instant, no animation
+    row.classList.add("jump"); free();
+    pos = cards.indexOf(card);
+    row.scrollLeft = centreOf(card);
+    setCurrent(card);
+    requestAnimationFrame(() => requestAnimationFrame(() => { row.classList.remove("jump"); snap(); }));
+  };
+  addEventListener("resize", () => place(real(+current.dataset.index)));
+  place(real(0));
+
+  // One fade for everything, at the start only.
+  const reveal = () => row.classList.add("ready");
+  const frames = cards.map((c) => new Promise((done) => c.querySelector("iframe").addEventListener("load", done)));
+  Promise.all([...images, ...frames]).then(() => setTimeout(reveal, 300));
+  setTimeout(reveal, 10000);                             // never stay black if something fails to load
+
+  // Mouse drag, for desktops without a trackpad or touch screen.
+  let drag = null;
+  row.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.target.closest("button")) return;
+    cancelAnimationFrame(anim); anim = null;
+    drag = { x: e.clientX, left: row.scrollLeft };
+    dragging = true; free();
+    row.setPointerCapture(e.pointerId);
+  });
+  row.addEventListener("pointermove", (e) => { if (drag) row.scrollLeft = drag.left - (e.clientX - drag.x); });
+  const drop = () => {
+    if (!drag) return;
+    drag = null; dragging = false;
+    pos = cards.indexOf(nearest());
+    setCurrent(cards[pos]);
+    glide(centreOf(cards[pos]));
+  };
+  row.addEventListener("pointerup", drop);
+  row.addEventListener("pointercancel", drop);
+</script>
+</body>
 </html>

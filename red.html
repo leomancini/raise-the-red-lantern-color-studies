@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red</title>
+<link rel="icon" type="image/svg+xml" href="favicon-red.svg">
+<link rel="stylesheet" href="tribute.css">
+<style>
+  :root {
+    --c1: #331d14; --c2: #771b06; --c3: #a8230a; --c4: #c53806; --c5: #ec9538;
+    --ink: #ffe9d2; --glow: #ffb060;
+    --blend-top: color-dodge; --blend-big: hard-light; --blend-bottom: lighten; --blend-meta: screen; --blend-hex: plus-lighter;
+    --bg: url("bg-red.webp");
+  }
+</style>
+</head>
+<body>
+  <!-- the text for these three lines is filled in by texts.js -->
+  <div class="marquee"><div class="track"></div></div>
+
+  <main>
+    <div class="meta"><span>Red</span><span class="han">大红灯笼高高挂</span><span>Summer</span></div>
+    <div class="marquee big reverse"><div class="track"></div></div>
+  </main>
+
+  <div class="marquee reverse"><div class="track"></div></div>
+
+  <script src="texts.js"></script>
+</body>
+</html>

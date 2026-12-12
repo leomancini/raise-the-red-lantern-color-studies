@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black</title>
+<link rel="icon" type="image/svg+xml" href="favicon-black.svg">
+<link rel="stylesheet" href="tribute.css">
+<style>
+  :root {
+    --c1: #010a08; --c2: #0d1b1c; --c3: #203335; --c4: #2d3e40; --c5: #515f5f;
+    --ink: #e9efe9; --glow: #ff5a2a;
+    --blend-top: lighten; --blend-big: screen; --blend-bottom: plus-lighter; --blend-meta: hard-light; --blend-hex: screen;
+    --bg: url("bg-black.webp");
+  }
+</style>
+</head>
+<body>
+  <!-- the text for these three lines is filled in by texts.js -->
+  <div class="marquee"><div class="track"></div></div>
+
+  <main>
+    <div class="meta"><span>Black</span><span class="han">大红灯笼高高挂</span><span>Night</span></div>
+    <div class="marquee big reverse"><div class="track"></div></div>
+  </main>
+
+  <div class="marquee reverse"><div class="track"></div></div>
+
+  <script src="texts.js"></script>
+</body>
+</html>
