@@ -57,7 +57,7 @@
     text-transform: uppercase;
     letter-spacing: .16em;
   }
-  .bar .name { grid-column: 2; margin-right: -.16em; opacity: .55; font-weight: 400; font-size: .72em; }   /* cancel the trailing letter-space */
+  .bar .name { grid-column: 2; margin-right: -.16em; opacity: .36; font-weight: 400; font-size: .72em; }   /* cancel the trailing letter-space */
   .bar .link { grid-column: 1; justify-self: start; }
   .bar .full { grid-column: 3; justify-self: end; }
   button {
@@ -66,10 +66,10 @@
     place-items: center;
     width: 1.05em; height: 1.05em;
     cursor: pointer;
-    opacity: .38;
+    opacity: .24;
     transition: opacity .2s ease;
   }
-  button:hover, button:focus-visible { opacity: .85; }
+  button:hover, button:focus-visible { opacity: .7; }
   button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   button .done { display: none; }
   button.copied .idle { display: none; }
