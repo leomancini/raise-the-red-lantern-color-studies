@@ -31,8 +31,9 @@ body {
   user-select: none;
   cursor: default;
   /* generated image, with a palette gradient underneath in case it is missing */
-  /* colour wash over the whole image: the page's hue replaces the image's own colours */
-  --wash-layer: color-mix(in srgb, var(--wash, var(--c3)) var(--wash-strength, 70%), transparent);
+  /* colour wash over the whole image: a partial pull towards the page's hue (--wash-strength, set per
+     page) so a second strong colour in the picture — a red lantern, a lit doorway — still comes through */
+  --wash-layer: color-mix(in srgb, var(--wash, var(--c3)) var(--wash-strength, 40%), transparent);
   background:
     linear-gradient(var(--wash-layer), var(--wash-layer)),
     var(--bg) center / cover no-repeat,

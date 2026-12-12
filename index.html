@@ -106,16 +106,14 @@
     filter: blur(clamp(8px, 1.1vw, 16px));
   }
 
-  /* inner highlight: a thin see-through white edge just inside the card */
+  /* inner highlight: a faint see-through white line along the top edge, just inside the card */
   .frame { position: relative; }
   .frame::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / .16),
-      inset 0 1px 0 0 rgb(255 255 255 / .22);            /* a touch brighter along the top */
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / .12);  /* top edge only, and faint */
     pointer-events: none;
   }
 
@@ -132,6 +130,7 @@
 <script>
   const PAGES = ["red", "rose", "amber", "gold", "grey", "white", "blue", "purple", "black"];
   const WASH = {"red": "#c2200a", "rose": "#e7a79b", "amber": "#c37d38", "gold": "#d79a2b", "grey": "#8d847b", "white": "#dfe3dc", "blue": "#1c6fa0", "purple": "#7d3fc0", "black": "#10201f"};   // each page's colour wash, for its reflection
+  const STRENGTH = {"red": 45, "rose": 40, "amber": 45, "gold": 45, "grey": 25, "white": 20, "blue": 40, "purple": 45, "black": 25};   // matches --wash-strength in each page
   const EDGE = 2;   // copies of the far end placed at each side, so the row can loop without a visible seam
   const row = document.getElementById("row");
   const title = (page) => page[0].toUpperCase() + page.slice(1);
@@ -165,7 +164,7 @@
         <button class="full" aria-label="Open ${title(page)} full screen in a new tab" title="Full screen">${ICON.full}</button>
       </div>
       <div class="frame"><iframe src="${page}.html?nofade" title="${title(page)}"></iframe></div>
-      <div class="reflection" style="--img: url(bg-${page}.webp); --wash: color-mix(in srgb, ${WASH[page]} 70%, transparent)"></div>`;
+      <div class="reflection" style="--img: url(bg-${page}.webp); --wash: color-mix(in srgb, ${WASH[page]} ${STRENGTH[page]}%, transparent)"></div>`;
     row.append(card);
     return card;
   });
