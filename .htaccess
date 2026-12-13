@@ -1,0 +1,8 @@
+# Always check with the server before reusing a page, script or stylesheet, so a new deploy
+# shows up on the next load instead of whenever the browser's own guess runs out.
+# (Unchanged files still come back as a quick "304 Not Modified".)
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
