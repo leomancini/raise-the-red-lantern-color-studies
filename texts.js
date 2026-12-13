@@ -1,5 +1,7 @@
-// Text sets for the tribute pages. Everything here comes from the film itself:
-// its characters, setting, chapters, credits and awards. No dialogue is quoted.
+// Text sets for the tribute pages. Everything here comes from the film itself: its characters,
+// setting, chapters, credits and awards. The short English lines describe things that happen or are
+// seen in the film, phrased a little poetically; names, credits and awards are plain fact. No dialogue
+// is quoted.
 // Press → / space to step forward, ← to step back. ?t=1 in the URL opens a set directly.
 // Each set: top line (static), big marquee (Chinese then English, alternating), bottom line (static).
 const NOFADE = new URLSearchParams(location.search).has("nofade");
@@ -15,9 +17,9 @@ if (new URLSearchParams(location.search).has("fullscreen")) {
 const TEXTS = {
   red: [
     { // the fourth mistress
-      top: ["Summer", "夏", "The Chen household", "Shanxi", "1920s"],
+      top: ["Summer", "夏", "The house of Chen", "Shanxi", "1920s"],
       big: ["四太太", "Fourth mistress", "颂莲", "Songlian", "红灯笼", "Red lanterns"],
-      bottom: ["Lanterns lit at the chosen house", "The foot massage", "The wedding chamber"],
+      bottom: ["Lanterns bloom at the chosen door", "Small hammers on the soles", "A bridal room hung in red"],
     },
     { // the household
       top: ["大太太", "二太太", "三太太", "四太太", "丫鬟"],
@@ -32,12 +34,12 @@ const TEXTS = {
   ],
   blue: [
     { // the third mistress
-      top: ["Winter", "冬", "Snow on the rooftops", "The room on the roof"],
+      top: ["Winter", "冬", "Snow asleep on the roofs", "The locked room above"],
       big: ["三太太", "Third mistress", "梅珊", "Meishan", "京剧", "Peking opera"],
-      bottom: ["The opera singer", "Singing at dawn", "Lanterns covered in black"],
+      bottom: ["Once an opera singer", "A song before sunrise", "Lanterns veiled in black"],
     },
     { // the film's chapters
-      top: ["Four chapters", "One year", "The Chen compound"],
+      top: ["Summer to summer", "A year with no spring", "One walled house"],
       big: ["夏", "Summer", "秋", "Autumn", "冬", "Winter", "第二年夏", "The next summer"],
       bottom: ["Shanxi", "1920s", "张艺谋", "1991"],
     },
@@ -51,7 +53,7 @@ const TEXTS = {
     { // the second mistress, the compound
       top: ["Autumn", "秋", "乔家大院", "Qiao Family Compound", "Qixian, Shanxi"],
       big: ["二太太", "Second mistress", "卓云", "Zhuoyun", "陈家大院", "The Chen compound"],
-      bottom: ["Four houses, one master", "Grey brick, tiled roofs", "The father's flute"],
+      bottom: ["Four houses, one master", "Grey brick under tiled eaves", "Her father's flute, burned"],
     },
     { // awards
       top: ["48th Venice Film Festival", "Academy Award nominee", "Best Foreign Language Film"],
@@ -66,14 +68,14 @@ const TEXTS = {
   ],
   white: [
     { // the maid
-      top: ["Winter", "冬", "Snow in the courtyard", "Kneeling in the snow"],
+      top: ["Winter", "冬", "Snow fills the courtyard", "Kneeling through the night"],
       big: ["丫鬟", "The maid", "雁儿", "Yan'er", "雪", "Snow"],
-      bottom: ["Secret lanterns", "Lanterns burned in the snow", "The servant's room"],
+      bottom: ["Lanterns lit in secret", "Red paper burning on snow", "A servant's dream of red"],
     },
     { // the first house
       top: ["The eldest house", "大太太", "The master's son"],
       big: ["大太太", "First mistress", "毓如", "Yuru", "飞浦", "Feipu"],
-      bottom: ["金淑媛", "Jin Shuyuan", "The flute player"],
+      bottom: ["金淑媛", "Jin Shuyuan", "A flute across the rooftops"],
     },
     { // presented by
       top: ["Presented by", "In association with", "1991"],
@@ -83,46 +85,46 @@ const TEXTS = {
   ],
   grey: [
     { // the master
-      top: ["The master", "老爷", "A face kept at a distance"],
+      top: ["The master", "老爷", "A face we never clearly see"],
       big: ["老爷", "The master", "陈佐千", "Chen Zuoqian", "马精武", "Ma Jingwu"],
-      bottom: ["Family customs", "Four courtyards", "Grey brick"],
+      bottom: ["Custom older than memory", "Four courtyards, four doors", "Grey brick, high walls"],
     },
     { // the household
       top: ["The household", "规矩", "Customs"],
       big: ["管家", "The housekeeper", "陈百顺", "Chen Baishun", "高医生", "Doctor Gao"],
-      bottom: ["Lighting the lanterns", "Ordering the meals", "The foot massage"],
+      bottom: ["Light the lanterns", "The chosen wife orders supper", "Hammers ring through the house"],
     },
     { // where it was filmed
       top: ["Filmed at", "A merchant family's compound", "North China"],
       big: ["乔家大院", "Qiao Family Compound", "祁县", "Qixian", "山西", "Shanxi"],
-      bottom: ["Courtyards within courtyards", "Rooftop walkways", "High walls"],
+      bottom: ["Courtyards within courtyards", "Walkways above the roofs", "Walls too high to see over"],
     },
   ],
   black: [
     { // night
-      top: ["Night", "夜", "The room on the roof", "The locked door"],
-      big: ["封灯", "Lanterns covered", "楼顶", "The rooftop", "夜", "Night"],
-      bottom: ["Black lantern covers", "A flute in the dark", "A gramophone in an empty house"],
+      top: ["Night", "夜", "The locked room on the roof", "A door no one opens"],
+      big: ["封灯", "Lanterns veiled", "楼顶", "The rooftop", "夜", "Night"],
+      bottom: ["Black cloth over every lantern", "A flute in the dark", "A gramophone sings to an empty room"],
     },
     { // sound
       top: ["Music", "Peking opera chorus", "Percussion"],
       big: ["赵季平", "Zhao Jiping", "音乐", "Music", "京剧", "Peking opera"],
-      bottom: ["Foot hammers", "Gongs", "A voice on the roof at dawn"],
+      bottom: ["The rattle of foot hammers", "Gongs between the seasons", "A voice on the roof at dawn"],
     },
     { // the next summer
-      top: ["第二年夏", "The next summer", "A new bride arrives"],
+      top: ["第二年夏", "The next summer", "A new bride at the gate"],
       big: ["五太太", "Fifth mistress", "第二年夏", "The next summer", "四院", "The fourth house"],
-      bottom: ["The lanterns lit again", "Pacing the courtyard", "The same braids"],
+      bottom: ["The lanterns are lit again", "She paces her own courtyard", "Braided like a schoolgirl still"],
     },
   ],
   gold: [
     { // the old house
-      top: ["Autumn", "秋", "Carved beams", "The gate tower"],
+      top: ["Autumn", "秋", "Carved and gilded beams", "The gate tower"],
       big: ["规矩", "Customs", "祖宗", "The ancestors", "府上", "The household"],
-      bottom: ["Generations of custom", "Ancestral portraits", "The family table"],
+      bottom: ["Custom handed down", "The ancestors watch from the wall", "One table, four wives"],
     },
     { // how it was photographed
-      top: ["Photographed by", "Fixed frames", "Seen from the rooftops"],
+      top: ["Photographed by", "A still and patient camera", "Seen from the rooftops"],
       big: ["摄影", "Cinematography", "赵非", "Zhao Fei", "杨轮", "Yang Lun"],
       bottom: ["Symmetry", "Distance", "Red against grey"],
     },
@@ -136,34 +138,34 @@ const TEXTS = {
     { // the third mistress
       top: ["The third house", "三院", "Opera masks on the walls"],
       big: ["梅珊", "Meishan", "何赛飞", "He Saifei", "戏子", "The opera singer"],
-      bottom: ["A voice at dawn", "Mahjong at night", "Doctor Gao"],
+      bottom: ["Her voice wakes the house", "Mahjong past midnight", "Doctor Gao"],
     },
     { // the stage
       top: ["Costume", "Mask", "Song"],
       big: ["京剧", "Peking opera", "脸谱", "Painted masks", "戏服", "Stage costume"],
-      bottom: ["Sung on the rooftop", "Played on the gramophone"],
+      bottom: ["Sung to the roofs at daybreak", "Her voice still turning on a record"],
     },
     { // the game
       top: ["The third house", "A game for four", "Night"],
       big: ["麻将", "Mahjong", "高医生", "Doctor Gao", "秘密", "A secret"],
-      bottom: ["Under the table", "Seen and told"],
+      bottom: ["A foot beneath the table", "Seen, then spoken in wine"],
     },
   ],
   rose: [
     { // the bride
       top: ["Summer", "夏", "Nineteen", "A university student"],
       big: ["颂莲", "Songlian", "巩俐", "Gong Li", "新娘", "The bride"],
-      bottom: ["Braids and a suitcase", "Walking to the wedding", "Half a year of university"],
+      bottom: ["Two braids and one suitcase", "She walks to her own wedding", "Half a year of university"],
     },
     { // what she brought
       top: ["What she brought", "What was burned"],
       big: ["笛子", "The flute", "父亲", "Her father", "继母", "Her stepmother"],
-      bottom: ["A keepsake", "A marriage arranged"],
+      bottom: ["All that was left of her father", "A marriage struck like a bargain"],
     },
     { // the deception
       top: ["Autumn", "秋", "The deception", "The discovery"],
-      big: ["假孕", "A false pregnancy", "长明灯", "Lanterns lit day and night", "封灯", "Lanterns covered"],
-      bottom: ["The doctor's visit", "The maid's revenge"],
+      big: ["假孕", "A false pregnancy", "长明灯", "Lanterns lit day and night", "封灯", "Lanterns veiled"],
+      bottom: ["The doctor is sent for", "The maid tells what she found"],
     },
   ],
 };
