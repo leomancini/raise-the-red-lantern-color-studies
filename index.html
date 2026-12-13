@@ -38,38 +38,38 @@
   }
 
   /* one horizontal row of cards; swipe, scroll, drag or use the arrow keys — it loops forever.
-     On a phone this is a plain scrolling row with scroll snapping: the browser does the swipe,
-     the momentum and the landing itself. The script only tidies up once the row has stopped. */
+     It is a pager: the track follows the finger, and on release it snaps quickly to the next or
+     previous card, one card at a time. The row is a fixed window; the track inside it is moved
+     with a transform, and the snap is a CSS transition, so the phone runs it off the main thread. */
   .row {
     --card: min(78vw, calc(68vh * 16 / 9));
     --card: min(78vw, calc(68dvh * 16 / 9));             /* dvh: the height left once a phone's toolbars are showing */
     height: 100%;
+    overflow: hidden;
+    touch-action: pinch-zoom;                            /* every one-finger swipe goes to the script, even a slanted one */
+    /* the only fade: the whole gallery comes up from black once everything has loaded */
+    opacity: 0;
+    transition: opacity 5s ease-in-out;
+  }
+  .track {
+    position: relative;
+    height: 100%;
+    width: max-content;
     display: flex;
     align-items: center;
     gap: clamp(1rem, 3vw, 3rem);
     padding-inline: calc((100vw - var(--card)) / 2);
     padding-bottom: clamp(2.5rem, 8vh, 5.5rem);          /* extra room under the image */
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-x pinch-zoom;                      /* the browser's own sideways scrolling */
-    /* the only fade: the whole gallery comes up from black once everything has loaded */
-    opacity: 0;
-    transition: opacity 5s ease-in-out;
+    will-change: transform;
   }
-  .row::-webkit-scrollbar { display: none; }
   .row.ready { opacity: 1; }
 
   .card {
     flex: 0 0 var(--card);
-    scroll-snap-align: center;
-    scroll-snap-stop: always;                            /* one swipe, one card */
     opacity: .35;
     transform: scale(.94);
     transition: opacity .35s ease, transform .35s ease;
+    will-change: transform, opacity;                     /* each card is its own layer, so the track has nothing to repaint */
   }
   .card.current { opacity: 1; transform: none; }
   .row.jump .card { transition: none; }                  /* no flicker when looping round */
@@ -161,13 +161,13 @@
 </style>
 </head>
 <body>
-<div class="row" id="row"></div>
+<div class="row" id="row"><div class="track" id="track"></div></div>
 <script>
   const PAGES = ["red", "rose", "amber", "jade", "gold", "umber", "grey", "white", "blue", "purple", "black"];
   const WASH = {"red": "#c2200a", "rose": "#e7a79b", "amber": "#c37d38", "gold": "#d79a2b", "grey": "#8d847b", "white": "#dfe3dc", "blue": "#1c6fa0", "purple": "#7d3fc0", "black": "#10201f", "umber": "#6b4424", "jade": "#5fb39a"};   // each page's colour wash, for its reflection
   const STRENGTH = {"red": 45, "rose": 40, "amber": 45, "gold": 45, "grey": 25, "white": 20, "blue": 40, "purple": 45, "black": 25, "umber": 35, "jade": 35};   // matches --wash-strength in each page
-  const EDGE = 3;   // copies of the far end placed at each side, so the row can loop without a visible seam
-  const row = document.getElementById("row");
+  const EDGE = 2;   // copies of the far end placed at each side, so the row can loop without a visible seam
+  const row = document.getElementById("row"), track = document.getElementById("track");
   const title = (page) => page[0].toUpperCase() + page.slice(1);
 
   const ICON = {
@@ -201,7 +201,7 @@
       </div>
       <div class="frame"><iframe src="${page}.html?nofade" title="${title(page)}"></iframe></div>
       <div class="reflection" style="--img: url(bg-${page}.webp); --wash: color-mix(in srgb, ${WASH[page]} ${STRENGTH[page]}%, transparent)"></div>`;
-    row.append(card);
+    track.append(card);
     return card;
   });
   const real = (index) => cards.find((c) => +c.dataset.index === index && !c.dataset.copy);
@@ -225,11 +225,12 @@
   });
 
   // ---- position ----
-  // at[i] is the scroll position that centres card i; measured once per layout.
-  let at = [];
+  // x is how far the track is pulled to the left, in px. at[i] is the x that centres card i;
+  // measured once per layout, so moving the row never has to read the page.
+  let x = 0, at = [];
   const measure = () => { at = cards.map((c) => c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); };
+  const moveTo = (to) => { x = to; track.style.transform = `translate3d(${-x}px,0,0)`; };
   const nearest = () => {
-    const x = row.scrollLeft;
     let best = 0;
     for (let i = 1; i < at.length; i++) if (Math.abs(at[i] - x) < Math.abs(at[best] - x)) best = i;
     return best;
@@ -274,19 +275,25 @@
     if (list.length) playing.set(card, on);
     list.forEach((m) => { m.style.animationPlayState = on ? "" : "paused"; });
   };
-  let moving = false;
-  const hold = () => { if (moving) return; moving = true; cards.forEach((c) => play(c, false)); };
+  const hold = () => cards.forEach((c) => play(c, false));
   const rest = () => {
-    moving = false;
-    const x = row.scrollLeft, reach = row.clientWidth / 2 + cards[0].offsetWidth;
+    const reach = row.clientWidth / 2 + cards[0].offsetWidth;
     cards.forEach((c, i) => play(c, Math.abs(at[i] - x) < reach));
     announce();
   };
 
-  let anim = null, dragging = false, touching = false;
-  const free = () => { row.style.scrollSnapType = "none"; };
-  const snap = () => { if (!anim && !dragging) row.style.scrollSnapType = ""; };
-  const still = () => requestAnimationFrame(() => requestAnimationFrame(() => { row.classList.remove("jump"); snap(); }));
+  let anim = false, done;                               // anim: a snap is in flight (a CSS transition on the track)
+  const EASE = "cubic-bezier(.22, 1, .36, 1)";           // fast off the mark, soft landing
+  const still = () => requestAnimationFrame(() => requestAnimationFrame(() => row.classList.remove("jump")));
+
+  // Freeze a snap wherever it has got to, so it can be caught by a finger or re-aimed.
+  const halt = () => {
+    if (!anim) return;
+    anim = false; clearTimeout(done);
+    const now = -new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+    track.style.transition = "none";
+    moveTo(now);
+  };
 
   // Swap a copy for the real card it stands for, keeping whatever offset the row has right now.
   const unwrap = () => {
@@ -294,32 +301,36 @@
     if (!card.dataset.copy) return;
     const twin = cards.indexOf(real(+card.dataset.index));
     row.classList.add("jump");
-    free();
-    row.scrollLeft += at[twin] - at[pos];
+    track.style.transition = "none";
+    moveTo(x + at[twin] - at[pos]);
     pos = twin;
     setCurrent(cards[pos]);
     still();
   };
 
-  // Keys, the trackpad and the mouse use our own short glide: it starts on the same frame as the
-  // key press and can be re-aimed mid-flight. Fingers never come through here.
-  const glide = (to, ms = 240) => {
-    cancelAnimationFrame(anim);
-    free(); hold();
-    const from = row.scrollLeft, t0 = performance.now();
-    const tick = (t) => {
-      const k = Math.max(0, Math.min(1, (t - t0) / ms));
-      row.scrollLeft = from + (to - from) * (1 - Math.pow(1 - k, 3));
-      if (k < 1) { anim = requestAnimationFrame(tick); return; }
-      anim = null;
-      unwrap();
-      snap();
-      rest();
-    };
-    anim = requestAnimationFrame(tick);
+  const land = () => {
+    if (!anim) return;
+    anim = false; clearTimeout(done);
+    track.style.transition = "none";
+    unwrap();
+    rest();
+  };
+  track.addEventListener("transitionend", (e) => { if (e.target === track && e.propertyName === "transform") land(); });
+
+  // The snap: one transition from wherever the track is to the card. It can be caught or re-aimed mid-flight.
+  const glide = (to, ms = 260) => {
+    halt();
+    hold();
+    if (Math.abs(to - x) < 0.5) { moveTo(to); anim = true; land(); return; }
+    track.offsetWidth;                                   // make sure the start position has been taken in
+    anim = true;
+    track.style.transition = `transform ${Math.round(ms)}ms ${EASE}`;
+    moveTo(to);
+    done = setTimeout(land, ms + 120);                   // in case "transitionend" never comes
   };
 
   const step = (dir) => {
+    halt();
     unwrap();                                            // never step from a copy, so there is always a next card
     pos += dir;
     setCurrent(cards[pos]);                              // the highlight responds immediately
@@ -330,35 +341,14 @@
     if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
   });
 
-  // Finger swipes are the browser's own scrolling. We only watch: the highlight follows the row,
-  // and once it has come to rest (and no finger is on it) a copy is swapped for its real card.
-  let timer;
-  const settle = () => {
-    if (anim || dragging || touching) return;
-    pos = nearest();
-    setCurrent(cards[pos]);
-    unwrap();
-    rest();
-  };
-  const soon = () => { clearTimeout(timer); timer = setTimeout(settle, 140); };   // where "scrollend" is missing
-  row.addEventListener("scroll", () => {
-    if (anim || dragging) return;
-    hold();
-    setCurrent(cards[nearest()]);
-    soon();
-  }, { passive: true });
-  row.addEventListener("scrollend", () => { clearTimeout(timer); settle(); });
-  row.addEventListener("touchstart", () => { touching = true; }, { passive: true });
-  const lift = (e) => { touching = e.touches.length > 0; if (!touching) soon(); };
-  row.addEventListener("touchend", lift, { passive: true });
-  row.addEventListener("touchcancel", lift, { passive: true });
-
+  let drag = null;
   const place = (card) => {                              // instant, no animation
-    cancelAnimationFrame(anim); anim = null;
-    row.classList.add("jump"); free();
+    anim = false; clearTimeout(done); drag = null;
+    row.classList.add("jump");
+    track.style.transition = "none";
     measure();
     pos = cards.indexOf(card);
-    row.scrollLeft = at[pos];
+    moveTo(at[pos]);
     setCurrent(card);
     still();
     rest();
@@ -371,54 +361,87 @@
   // One fade for everything, at the start only.
   const reveal = () => row.classList.add("ready");
   const frames = cards.map((c) => new Promise((done) => c.querySelector("iframe").addEventListener("load", done)));
-  cards.forEach((c) => c.querySelector("iframe").addEventListener("load", () => { if (!anim && !drag && !moving) rest(); }));
+  cards.forEach((c) => c.querySelector("iframe").addEventListener("load", () => { if (!anim && !drag) rest(); }));
   Promise.all([...images, ...frames]).then(() => setTimeout(reveal, 300));
   setTimeout(reveal, 10000);                             // never stay black if something fails to load
 
-  // Dragging with the mouse (fingers scroll the row natively). A short pull is enough: past a
-  // small threshold the row carries on to the next card instead of springing back, and a quick
-  // flick does the same however short it was.
-  let drag = null;
+  // ---- paging with a finger or the mouse ----
+  // The track follows the pointer. On release it always goes to exactly one card: the next or
+  // previous one after a quick flick or a pull past a small threshold, otherwise back where it was.
   const threshold = () => Math.max(18, Math.min(48, cards[0].offsetWidth * 0.04));
-  row.addEventListener("pointerdown", (e) => {
-    if (drag || e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("button")) return;
-    cancelAnimationFrame(anim); anim = null;
+  const grab = (px, py, t, sure) => {
+    halt();                                              // catch a snap in mid-flight
     unwrap();                                            // start from a real card, so there is one on each side
     hold();
-    drag = { id: e.pointerId, x: e.clientX, last: e.clientX, left: row.scrollLeft, from: pos,
-             trail: [{ t: e.timeStamp, x: e.clientX }] };
-    dragging = true; free();
-    try { row.setPointerCapture(e.pointerId); } catch {}
-  });
-  row.addEventListener("pointermove", (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    drag.last = e.clientX;
-    drag.trail.push({ t: e.timeStamp, x: e.clientX });
-    while (drag.trail.length > 2 && e.timeStamp - drag.trail[0].t > 100) drag.trail.shift();   // the last 100 ms
-    row.scrollLeft = drag.left - (e.clientX - drag.x);
-    setCurrent(cards[nearest()]);                        // the highlight follows the pointer
-  });
-  const drop = (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const { from, trail } = drag, dx = drag.last - drag.x;
-    const span = e.timeStamp - trail[0].t;
-    const speed = e.type === "pointerup" && span > 0 && span < 300 ? (drag.last - trail[0].x) / span : 0;   // px per ms
-    drag = null; dragging = false;
-    const flick = Math.abs(speed) > 0.3;
-    if (flick) {
-      pos = Math.sign(speed) === Math.sign(dx) ? from + (dx < 0 ? 1 : -1) : from;   // flicked back the other way: stay
-    } else {
-      pos = nearest();
-      if (pos === from && Math.abs(dx) > threshold()) pos = from + (dx < 0 ? 1 : -1);
+    drag = { x: px, y: py, last: px, left: x, from: pos, sure, trail: [{ t, x: px }] };
+  };
+  const pull = (px, py, t) => {
+    if (!drag.sure) {                                    // a finger has to show it is going sideways first
+      const dx = Math.abs(px - drag.x), dy = Math.abs(py - drag.y);
+      if (dx < 6 && dy < 6) return;
+      if (dy > dx * 1.5) { release(t, true); return; }   // an up-and-down swipe is not for the row
+      drag.sure = true;
+      drag.x = px; drag.left = x;                        // start from here, so the row doesn't jump
     }
+    drag.last = px;
+    drag.trail.push({ t, x: px });
+    while (drag.trail.length > 2 && t - drag.trail[0].t > 100) drag.trail.shift();   // the last 100 ms
+    moveTo(drag.left - (px - drag.x));
+    setCurrent(cards[nearest()]);                        // the highlight follows the finger
+  };
+  const release = (t, cancelled) => {
+    if (!drag) return;
+    const { from, trail } = drag, dx = drag.last - drag.x;
+    const span = t - trail[0].t;
+    const speed = !cancelled && span > 0 && span < 300 ? (drag.last - trail[0].x) / span : 0;   // px per ms
+    drag = null;
+    const flick = Math.abs(speed) > 0.25;
+    pos = from;
+    if (flick) { if (Math.sign(speed) === Math.sign(dx)) pos = from + (dx < 0 ? 1 : -1); }   // flicked back the other way: stay
+    else if (Math.abs(dx) > threshold()) pos = from + (dx < 0 ? 1 : -1);
     pos = Math.max(0, Math.min(cards.length - 1, pos));
     setCurrent(cards[pos]);
-    const to = at[pos], far = Math.abs(to - row.scrollLeft);
-    // the glide's opening speed is 3 × distance ÷ time, so pick the time that matches the hand
-    glide(to, flick ? Math.max(180, Math.min(420, 3 * far / Math.abs(speed))) : 280);
+    const far = Math.abs(at[pos] - x);
+    // the curve leaves at about 4.5 × distance ÷ time, so pick the time that matches the finger
+    glide(at[pos], flick ? Math.max(220, Math.min(380, 4.5 * far / Math.abs(speed))) : 300);
   };
-  row.addEventListener("pointerup", drop);
-  row.addEventListener("pointercancel", drop);
+
+  // Fingers: plain touch events, the same on every iPhone and Android.
+  let finger = null;
+  const touchOf = (e) => [...e.changedTouches].find((t) => t.identifier === finger);
+  row.addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1) { finger = null; release(e.timeStamp, true); return; }   // two fingers: a pinch, not a swipe
+    if (e.target.closest("button")) return;
+    const t = e.changedTouches[0];
+    finger = t.identifier;
+    grab(t.clientX, t.clientY, e.timeStamp, false);
+  }, { passive: true });
+  row.addEventListener("touchmove", (e) => {
+    if (!drag || finger === null) return;
+    if (e.cancelable) e.preventDefault();                // the swipe is ours: no page panning, no back-swipe rubber band
+    const t = touchOf(e);
+    if (t) pull(t.clientX, t.clientY, e.timeStamp);
+  }, { passive: false });
+  const lift = (e) => {
+    if (finger === null || !touchOf(e)) return;
+    finger = null;
+    release(e.timeStamp, e.type === "touchcancel");
+  };
+  row.addEventListener("touchend", lift);
+  row.addEventListener("touchcancel", lift);
+
+  // The mouse drags the same way.
+  let mouse = null;
+  row.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("button")) return;
+    mouse = e.pointerId;
+    grab(e.clientX, e.clientY, e.timeStamp, true);
+    try { row.setPointerCapture(e.pointerId); } catch {}
+  });
+  row.addEventListener("pointermove", (e) => { if (drag && e.pointerId === mouse) pull(e.clientX, e.clientY, e.timeStamp); });
+  const letGo = (e) => { if (e.pointerId !== mouse) return; mouse = null; release(e.timeStamp, e.type === "pointercancel"); };
+  row.addEventListener("pointerup", letGo);
+  row.addEventListener("pointercancel", letGo);
 
   // Trackpad swipes: one push steps one card, however hard it was flicked. After a step, the rest of
   // that gesture (the finger still speeding up, then the long coast macOS adds) is ignored. A new
