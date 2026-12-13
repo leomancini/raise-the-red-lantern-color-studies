@@ -78,7 +78,11 @@ row.addEventListener("click", (e) => {
 // x is how far the track is pulled to the left, in px. at[i] is the x that centres card i;
 // measured once per layout, so moving the row never has to read the page.
 let x = 0, at = [];
-const measure = () => { at = cards.map((c) => c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); };
+const DRAWN = 1000;                                    // the narrowest a card's page is ever laid out, in px
+const measure = () => {
+  at = cards.map((c) => c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2);
+  row.style.setProperty("--shrink", Math.min(1, cards[0].offsetWidth / DRAWN));   // smaller cards show it scaled down
+};
 const moveTo = (to) => { x = to; track.style.transform = `translate3d(${-x}px,0,0)`; };
 const nearest = () => {
   let best = 0;
