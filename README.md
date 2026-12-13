@@ -11,6 +11,7 @@ Live: https://rtrl-color-studies.leo.gd
 - `share/amber.html`, … — share pages: Amber's link preview, opening the gallery on that card
 - `cycle.html` — full-screen slideshow, fading to black between pages
 - `red.html`, `rose.html`, … — the individual pages (`?t=1`, `?t=2` pick the other text sets)
+- `random.html` — opens one of the pages, picked at random each time
 - `color-studies.css`, `texts.js` — shared styles and the text for every page
 
 Addresses on the site (mapped to the files by `.htaccess`):
@@ -19,6 +20,7 @@ Addresses on the site (mapped to the files by `.htaccess`):
 - `/gallery/amber` — the gallery on one card, with that card's link preview; the address bar
   follows the card as you swipe, starting on `/gallery/red`
 - `/amber`, `/cycle` — the pages on their own, full screen
+- `/random` — goes to a random page
 
 ## Images
 
@@ -51,7 +53,7 @@ Pushing to `main` deploys the site.
    add a `<name>:<threshold>` entry to `process/accents.sh` and run it.
 3. Copy an existing page to `<name>.html`; set its title, palette, wash, blend modes and `--bg`.
    Add `favicon-<name>.svg` and its text sets in `texts.js`.
-4. Add the name to the page lists in `index.html` and `cycle.html`.
+4. Add the name to the page lists in `index.html`, `cycle.html` and `random.html`.
 5. Make its Open Graph image: point the `og:title`, `og:url` and `og:image` tags in the page's
    `<head>` at `<name>`, then run `sh process/og.sh <name>` to make `og-<name>.jpg`.
    Run it again whenever the page's look or first text set changes.

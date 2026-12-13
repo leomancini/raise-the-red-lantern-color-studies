@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color studies</title>
+<link rel="icon" type="image/svg+xml" href="favicon-red.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Color studies">
+<meta property="og:url" content="https://rtrl-color-studies.leo.gd/random">
+<meta property="og:image" content="https://rtrl-color-studies.leo.gd/og-red.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>html { background: #000; }</style>
+<script>
+  // Opens one of the pages, picked at random each time. Leaves no entry in the history, so
+  // Back skips this page. On the site the pages are /red, /blue…; opened as files, red.html.
+  const PAGES = ["red", "rose", "amber", "jade", "gold", "umber", "grey", "white", "blue", "purple", "black"];
+  const page = PAGES[Math.floor(Math.random() * PAGES.length)];
+  location.replace(location.protocol.startsWith("http") ? "/" + page : page + ".html");
+</script>
+</head>
+<body>
+<noscript><a href="/red">Red</a></noscript>
+</body>
+</html>
