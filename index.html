@@ -13,14 +13,14 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>
-  // Link preview follows the card in the URL: index.html#blue gets Blue's Open Graph image.
-  // Only previewers that run scripts see this (the #part is never sent to the server);
-  // the rest get the red image above.
+  // Link preview follows the card: previewers that run scripts get this card's title and image.
+  // The rest never see the #part of an address, so on the site the address bar shows /blue
+  // instead: blue/index.html is a small page with Blue's preview that sends people back here.
   const setPreview = (page) => {
     const set = (key, value) => document.querySelector(`meta[property="og:${key}"]`).setAttribute("content", value);
     set("title", page[0].toUpperCase() + page.slice(1));
     set("image", `https://rtrl-tribute.leo.gd/og-${page}.jpg`);
-    set("url", `https://rtrl-tribute.leo.gd/#${page}`);
+    set("url", `https://rtrl-tribute.leo.gd/${page}`);
   };
   if (/^#[a-z]+$/.test(location.hash)) setPreview(location.hash.slice(1));
 </script>
@@ -169,6 +169,7 @@
   const EDGE = 2;   // copies of the far end placed at each side, so the row can loop without a visible seam
   const row = document.getElementById("row"), track = document.getElementById("track");
   const title = (page) => page[0].toUpperCase() + page.slice(1);
+  const ONLINE = location.protocol.startsWith("http");
 
   const ICON = {
     link: '<svg class="idle" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>'
@@ -252,7 +253,9 @@
     if (page === announced) return;
     announced = page;
     document.title = title(page);                        // tab title is just the colour
-    try { history.replaceState(null, "", "#" + page); } catch {}   // a reload comes back to this card
+    // A reload comes back to this card. On the site the address is /blue, which link previewers
+    // can tell apart (see process/share.sh); opened as a file there is no such page, so #blue.
+    try { history.replaceState(null, "", ONLINE ? "/" + page : "#" + page); } catch {}
     document.querySelector('link[rel="icon"]').href = `favicon-${page}.svg`;   // the tab icon follows the card
     setPreview(page);
   };

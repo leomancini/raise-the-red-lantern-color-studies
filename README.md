@@ -8,6 +8,8 @@ Live: https://rtrl-tribute.leo.gd
 ## Pages
 
 - `index.html` — looping gallery of all nine as cards (swipe, drag, or arrow keys)
+- `amber/index.html`, `blue/index.html`, … — share pages: `/amber` has Amber's link preview and
+  opens the gallery on that card. The gallery's address bar shows `/amber` as you swipe.
 - `cycle.html` — full-screen slideshow, fading to black between pages
 - `red.html`, `rose.html`, … — the individual pages (`?t=1`, `?t=2` pick the other text sets)
 - `tribute.css`, `texts.js` — shared styles and the text for every page
@@ -47,5 +49,6 @@ Pushing to `main` deploys the site.
 5. Make its Open Graph image: point the `og:title`, `og:url` and `og:image` tags in the page's
    `<head>` at `<name>`, then run `sh process/og.sh <name>` to make `og-<name>.jpg`.
    Run it again whenever the page's look or first text set changes.
+6. Run `sh process/share.sh <name>` to make its share page, `<name>/index.html`.
 
 `process/luma.sh` writes `luma.js`, a small brightness map of each background. The pages use it to place every small line of text on a shared 4-column grid, in the free cell where the picture behind it is calmest and contrasts most with the ink.
