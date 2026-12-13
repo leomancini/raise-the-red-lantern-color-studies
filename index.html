@@ -255,15 +255,12 @@
   const announce = () => {
     const page = PAGES[+current.dataset.index];
     if (page === announced) return;
-    const first = announced === null;
     announced = page;
     document.title = title(page);                        // tab title is just the colour
     // A reload comes back to this card. On the site the address is /gallery/blue, which link
     // previewers can tell apart (see process/share.sh); opened as a file there is no such
-    // address, so #blue. A fresh visit to /gallery keeps that address until the card changes.
-    if (!first || location.hash) {
-      try { history.replaceState(null, "", ONLINE ? "/gallery/" + page : "#" + page); } catch {}
-    }
+    // address, so #blue. A fresh visit to /gallery starts on the first card: /gallery/red.
+    try { history.replaceState(null, "", ONLINE ? "/gallery/" + page : "#" + page); } catch {}
     document.querySelector('link[rel="icon"]').href = `favicon-${page}.svg`;   // the tab icon follows the card
     setPreview(page);
   };

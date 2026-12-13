@@ -17,7 +17,7 @@ Addresses on the site (mapped to the files by `.htaccess`):
 
 - `/gallery` — the gallery (`/` goes there)
 - `/gallery/amber` — the gallery on one card, with that card's link preview; the address bar
-  follows the card as you swipe
+  follows the card as you swipe, starting on `/gallery/red`
 - `/amber`, `/cycle` — the pages on their own, full screen
 
 ## Images
