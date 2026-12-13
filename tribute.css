@@ -137,7 +137,7 @@ main { display: contents; }
 }
 .marquee.big span {
   padding-inline: .16em;
-  font-family: var(--latin);
+  font-family: var(--display-font, var(--latin));     /* each page has its own showpiece face for the marquee */
   font-weight: var(--display-weight, 400);
   font-style: var(--display-style, italic);
   font-size: var(--display-scale, .8em);             /* Latin capitals optically match the Chinese at about 80% */
