@@ -225,17 +225,18 @@ const TEXTS = {
   const map = (typeof LUMA !== "undefined" && LUMA[page]) || "";
   const MW = 128, MH = 72;
   const under = (x, y, w, h) => {
-    if (!map) return { mean: 0.5, dev: 0 };
+    if (!map) return { mean: 0.5, dev: 0, min: 0.5, max: 0.5 };
     const W = innerWidth, H = innerHeight;
     const scale = Math.max(W / MW, H / MH), ox = (W - MW * scale) / 2, oy = (H - MH * scale) / 2;
     const x0 = Math.max(0, Math.floor((x - ox) / scale)), x1 = Math.min(MW - 1, Math.floor((x + w - ox) / scale));
     const y0 = Math.max(0, Math.floor((y - oy) / scale)), y1 = Math.min(MH - 1, Math.floor((y + h - oy) / scale));
-    let n = 0, sum = 0, sq = 0;
+    let n = 0, sum = 0, sq = 0, min = 1, max = 0;
     for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) {
       const v = parseInt(map[r * MW + c], 16) / 15; n++; sum += v; sq += v * v;
+      if (v < min) min = v; if (v > max) max = v;
     }
     const mean = n ? sum / n : 0.5;
-    return { mean, dev: n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 0 };
+    return { mean, dev: n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 0, min: n ? min : 0.5, max: n ? max : 0.5 };
   };
   const lightness = (el) => {
     const m = getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255];
@@ -244,7 +245,11 @@ const TEXTS = {
                                                            : (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   };
 
-  const COLS = 4, ROWS = 8;
+  const hexLightness = (hex) => {
+    const n = parseInt(hex.replace("#", ""), 16);
+    return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  };
+  const COLS = 4, ROWS = 8, MIN_CONTRAST = 0.28;
   function place() {
     const W = innerWidth, H = innerHeight;
     const em = parseFloat(getComputedStyle(document.body).fontSize);
@@ -292,8 +297,8 @@ const TEXTS = {
         // a page may offer two inks (--ink-on-dark, --ink-on-light); each item then takes whichever
         // suits the patch of picture it lands on. Otherwise the item keeps its one colour.
         const title = el.classList.contains("han") && track.classList.contains("meta");   // keeps its own colour
-        const inks = duo && !title ? [{ light: true, color: duo[0] }, { light: false, color: duo[1] }]
-                         : [{ light: lightness(el) > 0.5, color: "" }];
+        const inks = duo && !title ? duo.map((color) => ({ L: hexLightness(color), color }))
+                                   : [{ L: lightness(el), color: "" }];
         const box = el.getBoundingClientRect();
         jobs.push({ el, home, w: box.width, h: box.height, tall: el.classList.contains("han") && track.classList.contains("meta"), inks });
       }
@@ -303,25 +308,32 @@ const TEXTS = {
       for (const strict of [true, false]) {
         for (const { r, y } of rows) {
           const xs = [];
-          for (let c = 0; c < COLS; c++) xs.push(pad + c * colW);
-          xs.push(W - pad - job.w);                      // or flush against the right margin
+          for (let c = 0; c < COLS; c++) xs.push(pad + c * colW);                  // starting on a column line
+          for (let c = 1; c <= COLS; c++) xs.push(pad + c * colW - job.w);         // or ending on one (the last is the right margin)
           for (const x of xs) {
             if (x < pad - 1 || x + job.w > W - pad + 1) continue;
             const clash = taken.some((t) => t.r === r && x < t.x1 + gap && x + job.w > t.x0 - gap);
             if (clash && strict) continue;
-            const { mean, dev } = job.tall ? under(x, y + cap / 2 - job.h / 2, job.w, job.h)
-                                           : under(x, y - 0.3 * em, job.w, cap + 0.6 * em);
+            const { mean, dev, min, max } = job.tall ? under(x, y + cap / 2 - job.h / 2, job.w, job.h)
+                                                     : under(x, y - 0.3 * em, job.w, cap + 0.6 * em);
             // readable = strong contrast with the ink and a calm patch of picture
             for (const ink of job.inks) {
-              const murk = (ink.light ? mean : 1 - mean) + 2.5 * dev;
-              const score = murk * 10 + Math.abs(r - job.home) * 0.45 + (clash ? 50 : 0);
-              if (!best || score < best.score) best = { score, r, x, y, color: ink.color };
+              // judged by the worst part of the patch as much as its average, so a word never
+              // straddles a light roof and a dark wall
+              const contrast = Math.max(ink.L - (mean + max) / 2, (mean + min) / 2 - ink.L) - dev;
+              const score = (1 - contrast) * 10 + Math.abs(r - job.home) * 0.45 + (clash ? 50 : 0);
+              if (!best || score < best.score) best = { score, r, x, y, color: ink.color, contrast, clash };
             }
           }
         }
         if (best) break;
       }
       if (!best) continue;
+      // nowhere readable left for this one: leave it out rather than show it badly
+      // (the film title is always shown)
+      job.el.dataset.c = best.contrast.toFixed(2);
+      job.el.style.visibility = !job.tall && (best.contrast < MIN_CONTRAST || best.clash) ? "hidden" : "";
+      if (job.el.style.visibility) continue;
       taken.push({ r: best.r, x0: best.x, x1: best.x + job.w });
       job.el.style.color = best.color;
       job.el.style.left = best.x + "px";
