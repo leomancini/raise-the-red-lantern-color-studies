@@ -361,6 +361,7 @@ const TEXTS = {
   addEventListener("resize", place);
   addEventListener("load", place);
   document.fonts.ready.then(place);
+  document.fonts.addEventListener?.("loadingdone", place);   // web fonts change every width: place again
 
   show(parseInt(new URLSearchParams(location.search).get("t"), 10) || 0);
 

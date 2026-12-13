@@ -7,7 +7,8 @@
   --pad: clamp(1rem, 3vw, 3rem);                     /* the same inset on all four edges */
   --small: clamp(.95rem, 1.4vw, 1.4rem);            /* one size for every small line */
   --display: clamp(4.5rem, 15.5vw, 15rem);           /* the marquee */
-  /* every Chinese character, at any size, is set in the same plain sans */
+  /* every Chinese character, at any size, is set in the same plain sans
+     (Noto Sans SC is loaded from Google Fonts for devices without PingFang) */
   --han-text: "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Noto Sans SC", sans-serif;
   /* the Latin face changes from page to page (each page sets --latin and, for the marquee,
      --display-style / --display-weight / --display-scale) */
