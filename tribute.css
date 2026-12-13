@@ -16,11 +16,10 @@ html { height: 100%; background: #000; }
 
 body {
   min-height: 100vh;
+  position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  /* optical padding: a line of capitals has empty space above the cap height (.23em) and below the
-     baseline (.31em), so trim it off — the letters then sit the same distance from every edge */
-  padding-block: calc(var(--pad) - .23em) calc(var(--pad) - .31em);
+  grid-template-rows: 1fr;                           /* the title block; the small lines float on a grid over it */
+  padding-block: var(--pad);
   overflow: hidden;
   color: var(--ink);
   font: 600 var(--small)/1.25 var(--latin);
@@ -58,13 +57,23 @@ body.ready { opacity: 1; }
   opacity: var(--alpha-small, .92);
 }
 .marquee:not(.big) { mix-blend-mode: var(--blend-top, screen); }
+/* the top line can take its own inks where the top of the image differs from the rest */
+.marquee:not(.big):not(.reverse) { color: var(--top-ink, var(--small-ink, var(--ink))); }
+.marquee:not(.big):not(.reverse) span:nth-child(even) { color: var(--top-alt, var(--small-alt, color-mix(in srgb, var(--glow) 55%, var(--small-ink, var(--ink))))); }
 .marquee.reverse:not(.big) { mix-blend-mode: var(--blend-bottom, lighten); }
 
-.marquee:not(.big) .track {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: .45em 2.5em;
+/* The small lines are not rows any more: texts.js places every item on a coarse shared grid
+   (4 columns, about 8 rows), each in the free cell where the picture behind it reads best. */
+.marquee:not(.big) {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.marquee:not(.big) .track span {
+  position: absolute;
+  white-space: nowrap;
 }
 /* alternate items take the accent colour, pulled halfway back to the main ink so they stay readable */
 .marquee:not(.big) span:nth-child(even) {

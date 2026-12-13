@@ -17,8 +17,9 @@
   :root {
     --c1: #1e2123; --c2: #434140; --c3: #898986; --c4: #b4bdbb; --c5: #d8dfd4;
     --ink: #1e2123; --glow: #b3200c;
-    --blend-top: multiply; --blend-big: hard-light; --blend-bottom: darken; --blend-meta: color-burn; --blend-hex: luminosity;
+    --blend-top: normal; --blend-big: hard-light; --blend-bottom: darken; --blend-meta: color-burn; --blend-hex: luminosity;
     --wash: #dfe3dc; --wash-strength: 20%;
+    --top-ink: #e02c12; --top-alt: #e02c12;
     --meta-cols: auto 1fr auto; --title-at: start;
     --bg: url("bg-white.webp");
     --accent: url("accent-white.webp");
@@ -36,6 +37,7 @@
 
   <div class="marquee reverse"><div class="track"></div></div>
 
+  <script src="luma.js"></script>
   <script src="texts.js"></script>
 </body>
 </html>

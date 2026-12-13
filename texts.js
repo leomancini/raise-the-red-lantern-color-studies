@@ -3,7 +3,9 @@
 // seen in the film, phrased a little poetically; names, credits and awards are plain fact. No dialogue
 // is quoted.
 // Press → / space to step forward, ← to step back. ?t=1 in the URL opens a set directly.
-// Each set: top line (static), big marquee (Chinese then English, alternating), bottom line (static).
+// Each set: "top" and "bottom" are small static lines, placed item by item on a coarse grid wherever
+// the picture behind them reads best (top items lean upwards, bottom items downwards); "big" is the
+// marquee (Chinese then English, alternating).
 const NOFADE = new URLSearchParams(location.search).has("nofade");
 
 // ?fullscreen (used by the gallery's full-screen button): the first click or key press in the
@@ -205,7 +207,86 @@ const TEXTS = {
     fill(tracks[1], sets[i].big, 1.4, 120);
     fill(tracks[2], sets[i].bottom);
     history.replaceState(null, "", i ? `?t=${i}` : location.pathname);
+    place();
   };
+
+  // ---- placing the small lines on a grid ----
+  // Brightness of the picture under a rectangle of the page (the image is drawn "cover", centred).
+  const map = (typeof LUMA !== "undefined" && LUMA[page]) || "";
+  const MW = 64, MH = 36;
+  const under = (x, y, w, h) => {
+    if (!map) return { mean: 0.5, dev: 0 };
+    const W = innerWidth, H = innerHeight;
+    const scale = Math.max(W / MW, H / MH), ox = (W - MW * scale) / 2, oy = (H - MH * scale) / 2;
+    const x0 = Math.max(0, Math.floor((x - ox) / scale)), x1 = Math.min(MW - 1, Math.floor((x + w - ox) / scale));
+    const y0 = Math.max(0, Math.floor((y - oy) / scale)), y1 = Math.min(MH - 1, Math.floor((y + h - oy) / scale));
+    let n = 0, sum = 0, sq = 0;
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) {
+      const v = parseInt(map[r * MW + c], 16) / 15; n++; sum += v; sq += v * v;
+    }
+    const mean = n ? sum / n : 0.5;
+    return { mean, dev: n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 0 };
+  };
+  const lightness = (el) => {
+    const m = getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255];
+    const [r, g, b] = m.map(Number);
+    return getComputedStyle(el).color.startsWith("color(") ? 0.2126 * r + 0.7152 * g + 0.0722 * b
+                                                           : (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  };
+
+  const COLS = 4, ROWS = 8;
+  function place() {
+    const W = innerWidth, H = innerHeight;
+    const em = parseFloat(getComputedStyle(document.body).fontSize);
+    const pad = parseFloat(getComputedStyle(document.body).paddingTop);
+    const cap = 0.708 * em, above = 0.232 * em;          // capital height, and the empty space above it in a line
+    const colW = (W - 2 * pad) / COLS;
+    const pitch = (H - 2 * pad - cap) / (ROWS - 1);      // first row's capitals touch the top padding, last row's the bottom
+    // rows taken by the title block (header line + big marquee)
+    const block = document.querySelector("main").children;
+    const top = block[0].getBoundingClientRect().top - 0.9 * em;
+    const bottom = block[block.length - 1].getBoundingClientRect().bottom + 0.5 * em;
+    const rows = [];
+    for (let r = 0; r < ROWS; r++) {
+      const y = pad + r * pitch;
+      if (y + cap < top || y > bottom) rows.push({ r, y });
+    }
+    const taken = [];                                    // {r, x0, x1}
+    const gap = 2.6 * em;
+    const groups = [[tracks[0], 0], [tracks[2], ROWS - 1]];   // each group and the row it would like to be near
+    const jobs = [];
+    for (const [track, home] of groups)
+      for (const el of track.children) jobs.push({ el, home, w: el.getBoundingClientRect().width, light: lightness(el) > 0.5 });
+    jobs.sort((a, b) => b.w - a.w);                      // long lines first: they have the fewest places to go
+    for (const job of jobs) {
+      let best = null;
+      for (const strict of [true, false]) {
+        for (const { r, y } of rows) {
+          const xs = [];
+          for (let c = 0; c < COLS; c++) xs.push(pad + c * colW);
+          xs.push(W - pad - job.w);                      // or flush against the right margin
+          for (const x of xs) {
+            if (x < pad - 1 || x + job.w > W - pad + 1) continue;
+            const clash = taken.some((t) => t.r === r && x < t.x1 + gap && x + job.w > t.x0 - gap);
+            if (clash && strict) continue;
+            const { mean, dev } = under(x, y - 0.3 * em, job.w, cap + 0.6 * em);
+            // readable = strong contrast with the ink and a calm patch of picture
+            const murk = job.light ? mean + 2 * dev : 1 - mean + 2 * dev;
+            const score = murk * 10 + Math.abs(r - job.home) * 0.45 + (clash ? 50 : 0);
+            if (!best || score < best.score) best = { score, r, x, y };
+          }
+        }
+        if (best) break;
+      }
+      if (!best) continue;
+      taken.push({ r: best.r, x0: best.x, x1: best.x + job.w });
+      job.el.style.left = best.x + "px";
+      job.el.style.top = best.y - above + "px";
+    }
+  }
+  addEventListener("resize", place);
+  addEventListener("load", place);
+  document.fonts.ready.then(place);
 
   show(parseInt(new URLSearchParams(location.search).get("t"), 10) || 0);
 

@@ -47,3 +47,5 @@ Pushing to `main` deploys the site.
 5. Make its Open Graph image: point the `og:title`, `og:url` and `og:image` tags in the page's
    `<head>` at `<name>`, then run `sh process/og.sh <name>` to make `og-<name>.jpg`.
    Run it again whenever the page's look or first text set changes.
+
+`process/luma.sh` writes `luma.js`, a small brightness map of each background. The pages use it to place every small line of text on a shared 4-column grid, in the free cell where the picture behind it is calmest and contrasts most with the ink.
