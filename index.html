@@ -37,33 +37,34 @@
     cursor: grab;
   }
 
-  /* one horizontal row of cards; swipe, scroll, drag or use the arrow keys — it loops forever */
+  /* one horizontal row of cards; swipe, scroll, drag or use the arrow keys — it loops forever.
+     The row is a fixed window; the track inside it is moved with a transform, never scrolled, so a
+     phone can slide it on the compositor without laying anything out again. */
   .row {
     --card: min(78vw, calc(68vh * 16 / 9));
     --card: min(78vw, calc(68dvh * 16 / 9));             /* dvh: the height left once a phone's toolbars are showing */
     height: 100%;
-    display: flex;
-    align-items: center;
-    gap: clamp(1rem, 3vw, 3rem);
-    padding-inline: calc((100vw - var(--card)) / 2);
-    padding-bottom: clamp(2.5rem, 8vh, 5.5rem);          /* extra room under the image */
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
+    overflow: hidden;
     touch-action: pinch-zoom;                            /* every one-finger swipe goes to the script, even a slanted one */
     /* the only fade: the whole gallery comes up from black once everything has loaded */
     opacity: 0;
     transition: opacity 5s ease-in-out;
   }
-  .row::-webkit-scrollbar { display: none; }
+  .track {
+    position: relative;
+    height: 100%;
+    width: max-content;
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 3rem);
+    padding-inline: calc((100vw - var(--card)) / 2);
+    padding-bottom: clamp(2.5rem, 8vh, 5.5rem);          /* extra room under the image */
+    will-change: transform;
+  }
   .row.ready { opacity: 1; }
 
   .card {
     flex: 0 0 var(--card);
-    scroll-snap-align: center;
-    scroll-snap-stop: always;
     opacity: .35;
     transform: scale(.94);
     transition: opacity .35s ease, transform .35s ease;
@@ -158,13 +159,13 @@
 </style>
 </head>
 <body>
-<div class="row" id="row"></div>
+<div class="row" id="row"><div class="track" id="track"></div></div>
 <script>
   const PAGES = ["red", "rose", "amber", "jade", "gold", "umber", "grey", "white", "blue", "purple", "black"];
   const WASH = {"red": "#c2200a", "rose": "#e7a79b", "amber": "#c37d38", "gold": "#d79a2b", "grey": "#8d847b", "white": "#dfe3dc", "blue": "#1c6fa0", "purple": "#7d3fc0", "black": "#10201f", "umber": "#6b4424", "jade": "#5fb39a"};   // each page's colour wash, for its reflection
   const STRENGTH = {"red": 45, "rose": 40, "amber": 45, "gold": 45, "grey": 25, "white": 20, "blue": 40, "purple": 45, "black": 25, "umber": 35, "jade": 35};   // matches --wash-strength in each page
   const EDGE = 2;   // copies of the far end placed at each side, so the row can loop without a visible seam
-  const row = document.getElementById("row");
+  const row = document.getElementById("row"), track = document.getElementById("track");
   const title = (page) => page[0].toUpperCase() + page.slice(1);
 
   const ICON = {
@@ -198,11 +199,10 @@
       </div>
       <div class="frame"><iframe src="${page}.html?nofade" title="${title(page)}"></iframe></div>
       <div class="reflection" style="--img: url(bg-${page}.webp); --wash: color-mix(in srgb, ${WASH[page]} ${STRENGTH[page]}%, transparent)"></div>`;
-    row.append(card);
+    track.append(card);
     return card;
   });
   const real = (index) => cards.find((c) => +c.dataset.index === index && !c.dataset.copy);
-  const centreOf = (card) => card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2;
 
   // ---- buttons ----
   row.addEventListener("click", (e) => {
@@ -223,52 +223,71 @@
   });
 
   // ---- position ----
+  // x is how far the track is pulled to the left, in px. at[i] is the x that centres card i;
+  // measured once per layout, so moving the row never has to read the page.
+  let x = 0, at = [];
+  const measure = () => { at = cards.map((c) => c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); };
+  const moveTo = (to) => { x = to; track.style.transform = `translate3d(${-x}px,0,0)`; };
+  const nearest = () => {
+    let best = 0;
+    for (let i = 1; i < at.length; i++) if (Math.abs(at[i] - x) < Math.abs(at[best] - x)) best = i;
+    return best;
+  };
+
   let current = null;
   let pos = 0;                                           // DOM index of the card we are on or heading to
   const setCurrent = (card) => {
     if (card === current) return;
+    if (current) current.classList.remove("current");
     current = card;
-    cards.forEach((c) => c.classList.toggle("current", c === card));
+    card.classList.add("current");
     document.title = title(PAGES[+card.dataset.index]);  // tab title is just the colour
     history.replaceState(null, "", "#" + PAGES[+card.dataset.index]);   // a reload comes back to this card
     document.querySelector('link[rel="icon"]').href = `favicon-${PAGES[+card.dataset.index]}.svg`;   // the tab icon follows the card
     setPreview(PAGES[+card.dataset.index]);
   };
-  const nearest = () => {
-    const mid = row.scrollLeft + row.clientWidth / 2;
-    return cards.reduce((a, b) =>
-      Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) <= Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) ? a : b);
+
+  // Every card is a live page with a drifting marquee, and a phone can't animate all of them and
+  // slide the row at once. So the marquees hold still while the row is moving, and at rest only
+  // the cards on screen run. The drift is slow enough that the pause doesn't show.
+  const marquees = (card) => {
+    try { return [...card.querySelector("iframe").contentDocument.querySelectorAll(".marquee.big .track")]; }
+    catch { return []; }                                 // file:// pages can't reach into their frames
+  };
+  const play = (card, on) => marquees(card).forEach((m) => { m.style.animationPlayState = on ? "" : "paused"; });
+  const hold = () => cards.forEach((c) => play(c, false));
+  const rest = () => {
+    const reach = row.clientWidth / 2 + cards[0].offsetWidth;
+    cards.forEach((c, i) => play(c, Math.abs(at[i] - x) < reach));
   };
 
-  let anim = null, dragging = false;
-  const free = () => { row.style.scrollSnapType = "none"; };
-  const snap = () => { if (!anim && !dragging) row.style.scrollSnapType = ""; };
+  let anim = null;
+  const still = () => requestAnimationFrame(() => requestAnimationFrame(() => row.classList.remove("jump")));
 
   // Swap a copy for the real card it stands for, keeping whatever offset the row has right now.
   const unwrap = () => {
     const card = cards[pos];
     if (!card.dataset.copy) return;
-    const twin = real(+card.dataset.index);
+    const twin = cards.indexOf(real(+card.dataset.index));
     row.classList.add("jump");
-    free();
-    row.scrollLeft += centreOf(twin) - centreOf(card);
-    pos = cards.indexOf(twin);
-    setCurrent(twin);
-    requestAnimationFrame(() => requestAnimationFrame(() => { row.classList.remove("jump"); snap(); }));
+    moveTo(x + at[twin] - at[pos]);
+    pos = twin;
+    setCurrent(cards[pos]);
+    still();
   };
 
   // Our own short glide: starts on the same frame as the key press and can be re-aimed mid-flight.
   const glide = (to, ms = 240) => {
     cancelAnimationFrame(anim);
-    free();
-    const from = row.scrollLeft, t0 = performance.now();
+    hold();
+    const from = x, t0 = performance.now();
     const tick = (t) => {
-      const k = Math.min(1, (t - t0) / ms);
-      row.scrollLeft = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      const k = Math.max(0, Math.min(1, (t - t0) / ms));
+      moveTo(from + (to - from) * (1 - Math.pow(1 - k, 3)));
       if (k < 1) { anim = requestAnimationFrame(tick); return; }
       anim = null;
       unwrap();
-      snap();
+      rest();
     };
     anim = requestAnimationFrame(tick);
   };
@@ -277,35 +296,22 @@
     unwrap();                                            // never step from a copy, so there is always a next card
     pos += dir;
     setCurrent(cards[pos]);                              // title and highlight respond immediately
-    glide(centreOf(cards[pos]));
+    glide(at[pos]);
   };
   addEventListener("keydown", (e) => {
     if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); step(1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
   });
 
-  // Swipes and trackpad scrolling: follow the row, then unwrap once it comes to rest.
-  let timer;
-  const settle = () => {
-    if (anim || dragging) return;
-    pos = cards.indexOf(nearest());
-    setCurrent(cards[pos]);
-    unwrap();
-  };
-  row.addEventListener("scroll", () => {
-    if (anim) return;
-    setCurrent(nearest());
-    clearTimeout(timer);
-    timer = setTimeout(settle, 120);                     // fallback where "scrollend" is missing
-  });
-  row.addEventListener("scrollend", settle);
-
   const place = (card) => {                              // instant, no animation
-    row.classList.add("jump"); free();
+    cancelAnimationFrame(anim); anim = null;
+    row.classList.add("jump");
+    measure();
     pos = cards.indexOf(card);
-    row.scrollLeft = centreOf(card);
+    moveTo(at[pos]);
     setCurrent(card);
-    requestAnimationFrame(() => requestAnimationFrame(() => { row.classList.remove("jump"); snap(); }));
+    still();
+    rest();
   };
   addEventListener("resize", () => place(real(+current.dataset.index)));
   const fromUrl = () => Math.max(0, PAGES.indexOf(location.hash.slice(1)));
@@ -315,6 +321,7 @@
   // One fade for everything, at the start only.
   const reveal = () => row.classList.add("ready");
   const frames = cards.map((c) => new Promise((done) => c.querySelector("iframe").addEventListener("load", done)));
+  cards.forEach((c) => c.querySelector("iframe").addEventListener("load", () => { if (!anim && !drag) rest(); }));
   Promise.all([...images, ...frames]).then(() => setTimeout(reveal, 300));
   setTimeout(reveal, 10000);                             // never stay black if something fails to load
 
@@ -328,9 +335,9 @@
     if (e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
     cancelAnimationFrame(anim); anim = null;
     unwrap();                                            // start from a real card, so there is one on each side
-    drag = { id: e.pointerId, x: e.clientX, last: e.clientX, left: row.scrollLeft, from: pos,
+    hold();
+    drag = { id: e.pointerId, x: e.clientX, last: e.clientX, left: x, from: pos,
              trail: [{ t: e.timeStamp, x: e.clientX }] };
-    dragging = true; free();
     try { row.setPointerCapture(e.pointerId); } catch {}
   });
   row.addEventListener("pointermove", (e) => {
@@ -338,7 +345,8 @@
     drag.last = e.clientX;
     drag.trail.push({ t: e.timeStamp, x: e.clientX });
     while (drag.trail.length > 2 && e.timeStamp - drag.trail[0].t > 100) drag.trail.shift();   // the last 100 ms
-    row.scrollLeft = drag.left - (e.clientX - drag.x);
+    moveTo(drag.left - (e.clientX - drag.x));
+    setCurrent(cards[nearest()]);                        // the highlight follows the finger
   });
   const drop = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -346,17 +354,17 @@
     const { from, trail } = drag, dx = drag.last - drag.x;
     const span = e.timeStamp - trail[0].t;
     const speed = e.type === "pointerup" && span > 0 && span < 300 ? (drag.last - trail[0].x) / span : 0;   // px per ms
-    drag = null; dragging = false;
+    drag = null;
     const flick = Math.abs(speed) > 0.3;
     if (flick) {
       pos = Math.sign(speed) === Math.sign(dx) ? from + (dx < 0 ? 1 : -1) : from;   // flicked back the other way: stay
     } else {
-      pos = cards.indexOf(nearest());
+      pos = nearest();
       if (pos === from && Math.abs(dx) > threshold()) pos = from + (dx < 0 ? 1 : -1);
     }
     pos = Math.max(0, Math.min(cards.length - 1, pos));
     setCurrent(cards[pos]);
-    const to = centreOf(cards[pos]), far = Math.abs(to - row.scrollLeft);
+    const to = at[pos], far = Math.abs(to - x);
     // the glide's opening speed is 3 × distance ÷ time, so pick the time that matches the finger
     glide(to, flick ? Math.max(180, Math.min(420, 3 * far / Math.abs(speed))) : 280);
   };
