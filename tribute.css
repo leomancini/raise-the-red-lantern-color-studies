@@ -54,7 +54,8 @@ body.ready { opacity: 1; }
   padding-inline: var(--pad);
   text-transform: uppercase;
   letter-spacing: .1em;                              /* capitals need air */
-  opacity: var(--alpha-small, .88);
+  color: var(--small-ink, var(--ink));
+  opacity: var(--alpha-small, .92);
 }
 .marquee:not(.big) { mix-blend-mode: var(--blend-top, screen); }
 .marquee.reverse:not(.big) { mix-blend-mode: var(--blend-bottom, lighten); }
@@ -65,7 +66,11 @@ body.ready { opacity: 1; }
   justify-content: space-between;
   gap: .45em 2.5em;
 }
-.marquee:not(.big) span:nth-child(even) { color: var(--glow); font-weight: 400; }
+/* alternate items take the accent colour, pulled halfway back to the main ink so they stay readable */
+.marquee:not(.big) span:nth-child(even) {
+  color: var(--small-alt, color-mix(in srgb, var(--glow) 55%, var(--small-ink, var(--ink))));
+  font-weight: 500;
+}
 
 /* Chinese set among Latin capitals: its own face, a touch larger, wider tracking */
 .marquee:not(.big) .han {
@@ -81,7 +86,8 @@ body.ready { opacity: 1; }
 /* ---------- header: colour · title · season, the title truly centred ---------- */
 main {
   display: grid;
-  align-content: center;
+  align-content: var(--main-at, center);              /* a page can move the title block: start | center | end */
+  padding-block: var(--main-pad, 0);
   gap: clamp(.75rem, 2.2vh, 1.75rem);
   min-height: 0;
 }
