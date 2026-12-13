@@ -6,3 +6,17 @@
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
+
+# Addresses without ".html":
+#   /             -> /gallery
+#   /gallery      -> index.html, the gallery
+#   /gallery/blue -> share/blue.html, Blue's link preview, which opens the gallery on that card
+#   /blue, /cycle -> blue.html, cycle.html, the pages on their own
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^$ /gallery [R=302,L]
+  RewriteRule ^gallery/?$ index.html [L]
+  RewriteRule ^gallery/([a-z]+)/?$ share/$1.html [L]
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^([a-z]+)$ $1.html [L]
+</IfModule>

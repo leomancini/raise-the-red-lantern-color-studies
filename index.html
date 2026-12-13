@@ -3,24 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- On the site this page is /gallery and, on a card, /gallery/blue; every file sits at the top. -->
+<script>if (location.protocol.startsWith("http")) document.head.appendChild(Object.assign(document.createElement("base"), { href: "/" }));</script>
 <title>Red</title>
 <link rel="icon" type="image/svg+xml" href="favicon-red.svg">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Colour tributes">
-<meta property="og:url" content="https://rtrl-tribute.leo.gd/">
+<meta property="og:url" content="https://rtrl-tribute.leo.gd/gallery">
 <meta property="og:image" content="https://rtrl-tribute.leo.gd/og-red.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>
   // Link preview follows the card: previewers that run scripts get this card's title and image.
-  // The rest never see the #part of an address, so on the site the address bar shows /blue
-  // instead: blue/index.html is a small page with Blue's preview that sends people back here.
+  // The rest never see the #part of an address, so on the site the address bar shows
+  // /gallery/blue instead: share/blue.html, a small page with Blue's preview that sends people
+  // back here (.htaccess maps the addresses to the files).
   const setPreview = (page) => {
     const set = (key, value) => document.querySelector(`meta[property="og:${key}"]`).setAttribute("content", value);
     set("title", page[0].toUpperCase() + page.slice(1));
     set("image", `https://rtrl-tribute.leo.gd/og-${page}.jpg`);
-    set("url", `https://rtrl-tribute.leo.gd/${page}`);
+    set("url", `https://rtrl-tribute.leo.gd/gallery/${page}`);
   };
   if (/^#[a-z]+$/.test(location.hash)) setPreview(location.hash.slice(1));
 </script>
@@ -170,6 +173,7 @@
   const row = document.getElementById("row"), track = document.getElementById("track");
   const title = (page) => page[0].toUpperCase() + page.slice(1);
   const ONLINE = location.protocol.startsWith("http");
+  const pageUrl = (page) => ONLINE ? "/" + page : page + ".html";   // a page on its own: /blue on the site
 
   const ICON = {
     link: '<svg class="idle" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>'
@@ -213,9 +217,9 @@
     if (!button) return;
     const page = PAGES[+button.closest(".card").dataset.index];
     if (button.classList.contains("full")) {
-      window.open(`${page}.html?fullscreen`, "_blank", "noopener");
+      window.open(`${pageUrl(page)}?fullscreen`, "_blank", "noopener");
     } else {
-      const url = new URL(`${page}.html`, location.href).href;
+      const url = new URL(pageUrl(page), location.href).href;
       const flash = () => { button.classList.add("copied"); setTimeout(() => button.classList.remove("copied"), 1400); };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(flash, () => {});
       else {                                             // older browsers and file:// pages
@@ -251,11 +255,15 @@
   const announce = () => {
     const page = PAGES[+current.dataset.index];
     if (page === announced) return;
+    const first = announced === null;
     announced = page;
     document.title = title(page);                        // tab title is just the colour
-    // A reload comes back to this card. On the site the address is /blue, which link previewers
-    // can tell apart (see process/share.sh); opened as a file there is no such page, so #blue.
-    try { history.replaceState(null, "", ONLINE ? "/" + page : "#" + page); } catch {}
+    // A reload comes back to this card. On the site the address is /gallery/blue, which link
+    // previewers can tell apart (see process/share.sh); opened as a file there is no such
+    // address, so #blue. A fresh visit to /gallery keeps that address until the card changes.
+    if (!first || location.hash) {
+      try { history.replaceState(null, "", ONLINE ? "/gallery/" + page : "#" + page); } catch {}
+    }
     document.querySelector('link[rel="icon"]').href = `favicon-${page}.svg`;   // the tab icon follows the card
     setPreview(page);
   };
