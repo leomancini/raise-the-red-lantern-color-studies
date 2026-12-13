@@ -14,5 +14,13 @@ cd "$(dirname "$0")/.."
     echo "  $n: \"$hex\","
   done
   echo "};"
+  echo "// Where each picture's accent colour is (from accent-*.webp): 1 = accent. Text keeps clear of it."
+  echo "const ACCENT = {"
+  for f in accent-*.webp; do
+    n=$(basename "$f" .webp); n=${n#accent-}
+    bits=$(ffmpeg -v error -i "$f" -vf "alphaextract,scale=128:72:flags=area,format=gray" -f rawvideo - | xxd -p | tr -d '\n' | sed 's/\(.\)./\1/g' | tr '123456789abcdef' '111111111111111')
+    echo "  $n: \"$bits\","
+  done
+  echo "};"
 } > luma.js
 echo luma.js

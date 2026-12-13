@@ -7,8 +7,10 @@
   --pad: clamp(1rem, 3vw, 3rem);                     /* the same inset on all four edges */
   --small: clamp(.95rem, 1.4vw, 1.4rem);            /* one size for every small line */
   --display: clamp(4.5rem, 15.5vw, 15rem);           /* the marquee */
-  --han-display: "Songti SC", "STSong", "Noto Serif SC", serif;
-  --han-text: "PingFang SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+  /* every Chinese character, at any size, is set in the same plain sans */
+  --han-text: "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Noto Sans SC", sans-serif;
+  /* the Latin face changes from page to page (each page sets --latin and, for the marquee,
+     --display-style / --display-weight / --display-scale) */
   --latin: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -107,13 +109,13 @@ main { display: contents; }
 }
 .meta span { position: absolute; white-space: nowrap; }
 .meta .han {
-  font: 900 1.7em/1 var(--han-display);
-  letter-spacing: .32em;
-  margin-right: -.32em;
+  font: 500 1.55em/1 var(--han-text);
+  letter-spacing: .3em;
+  margin-right: -.3em;
   color: var(--title-ink, var(--glow));
 }
 
-/* ---------- the marquee: heavy Chinese serif against light Latin italic ---------- */
+/* ---------- the marquee: plain Chinese sans beside the page's own Latin face ---------- */
 .marquee { overflow: hidden; white-space: nowrap; }
 .marquee:not(.big) { white-space: normal; }
 
@@ -135,19 +137,19 @@ main { display: contents; }
 .marquee.big span {
   padding-inline: .16em;
   font-family: var(--latin);
-  font-weight: 400;
-  font-style: italic;
-  font-size: .8em;                                   /* Latin capitals optically match the Chinese at 80% */
+  font-weight: var(--display-weight, 400);
+  font-style: var(--display-style, italic);
+  font-size: var(--display-scale, .8em);             /* Latin capitals optically match the Chinese at about 80% */
   letter-spacing: -.025em;
   text-transform: uppercase;
   color: var(--ink);
 }
 .marquee.big .han {
-  font-family: var(--han-display);
-  font-weight: 900;
+  font-family: var(--han-text);
+  font-weight: 500;
   font-style: normal;
-  font-size: 1em;
-  letter-spacing: .01em;
+  font-size: .92em;
+  letter-spacing: .06em;
   color: var(--glow);
 }
 

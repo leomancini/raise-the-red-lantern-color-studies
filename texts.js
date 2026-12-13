@@ -223,20 +223,22 @@ const TEXTS = {
   // ---- placing the small lines on a grid ----
   // Brightness of the picture under a rectangle of the page (the image is drawn "cover", centred).
   const map = (typeof LUMA !== "undefined" && LUMA[page]) || "";
+  const accent = (typeof ACCENT !== "undefined" && ACCENT[page]) || "";
   const MW = 128, MH = 72;
   const under = (x, y, w, h) => {
-    if (!map) return { mean: 0.5, dev: 0, min: 0.5, max: 0.5 };
+    if (!map) return { mean: 0.5, dev: 0, min: 0.5, max: 0.5, hit: 0 };
     const W = innerWidth, H = innerHeight;
     const scale = Math.max(W / MW, H / MH), ox = (W - MW * scale) / 2, oy = (H - MH * scale) / 2;
     const x0 = Math.max(0, Math.floor((x - ox) / scale)), x1 = Math.min(MW - 1, Math.floor((x + w - ox) / scale));
     const y0 = Math.max(0, Math.floor((y - oy) / scale)), y1 = Math.min(MH - 1, Math.floor((y + h - oy) / scale));
-    let n = 0, sum = 0, sq = 0, min = 1, max = 0;
+    let n = 0, sum = 0, sq = 0, min = 1, max = 0, hit = 0;
     for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) {
       const v = parseInt(map[r * MW + c], 16) / 15; n++; sum += v; sq += v * v;
       if (v < min) min = v; if (v > max) max = v;
+      if (accent && accent[r * MW + c] === "1") hit++;   // part of the picture's accent colour is under here
     }
     const mean = n ? sum / n : 0.5;
-    return { mean, dev: n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 0, min: n ? min : 0.5, max: n ? max : 0.5 };
+    return { mean, dev: n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 0, min: n ? min : 0.5, max: n ? max : 0.5, hit: n ? hit / n : 0 };
   };
   const lightness = (el) => {
     const m = getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255];
@@ -254,7 +256,15 @@ const TEXTS = {
     const W = innerWidth, H = innerHeight;
     const em = parseFloat(getComputedStyle(document.body).fontSize);
     const pad = parseFloat(getComputedStyle(document.body).paddingTop);
-    const cap = 0.708 * em, above = 0.232 * em;          // capital height, and the empty space above it in a line
+    // capital height, and the empty space above it in a line, measured for this page's own typeface
+    const bs = getComputedStyle(document.body);
+    const ctx = place.ctx || (place.ctx = document.createElement("canvas").getContext("2d"));
+    ctx.font = `${bs.fontWeight} 100px ${bs.fontFamily}`;
+    const fm = ctx.measureText("H");
+    const cap = fm.actualBoundingBoxAscent / 100 * em;
+    const line = parseFloat(bs.lineHeight) || 1.25 * em;
+    const above = (line - (fm.fontBoundingBoxAscent + fm.fontBoundingBoxDescent) / 100 * em) / 2
+                + fm.fontBoundingBoxAscent / 100 * em - cap;
     const colW = (W - 2 * pad) / COLS;
     const pitch = (H - 2 * pad - cap) / (ROWS - 1);      // first row's capitals touch the top padding, last row's the bottom
     // The marquee band: try it on every grid row and keep the one where the whole width of picture
@@ -270,8 +280,9 @@ const TEXTS = {
       if (pinned && r !== pinned) continue;
       const y = pad + r * pitch - 0.16 * bandH;          // the letters' tops sit on the row line
       if (y + bandH > H - pad - pitch * 0.6) break;      // keep a row free underneath
-      const { mean, dev } = under(0, y + 0.16 * bandH, W, 0.72 * bandH);
-      const score = ((bigLight ? mean : 1 - mean) + 1.5 * dev) * 10 + Math.abs(y + bandH / 2 - H / 2) / H * 4;
+      const { mean, dev, hit } = under(0, y + 0.16 * bandH, W, 0.72 * bandH);
+      // (and the band stays off the picture's accent colour: the lanterns, the lit doors)
+      const score = ((bigLight ? mean : 1 - mean) + 1.5 * dev) * 10 + Math.abs(y + bandH / 2 - H / 2) / H * 4 + hit * 400;
       if (!band || score < band.score) band = { score, y, r };
     }
     if (!band) band = { y: (H - bandH) / 2, r: 3 };
@@ -302,7 +313,9 @@ const TEXTS = {
         const box = el.getBoundingClientRect();
         jobs.push({ el, home, w: box.width, h: box.height, tall: el.classList.contains("han") && track.classList.contains("meta"), inks });
       }
-    jobs.sort((a, b) => b.w - a.w);                      // long lines first: they have the fewest places to go
+    // the film title goes first and may travel anywhere for a clean patch (it is always shown);
+    // then long lines, which have the fewest places to go
+    jobs.sort((a, b) => (b.tall - a.tall) || (b.w - a.w));
     for (const job of jobs) {
       let best = null;
       for (const strict of [true, false]) {
@@ -316,13 +329,17 @@ const TEXTS = {
             if (clash && strict) continue;
             const { mean, dev, min, max } = job.tall ? under(x, y + cap / 2 - job.h / 2, job.w, job.h)
                                                      : under(x, y - 0.3 * em, job.w, cap + 0.6 * em);
+            // keep clear of the accent colour, with some air around it
+            const near = under(x - 2 * em, y - 2.2 * em, job.w + 4 * em, cap + 4.4 * em).hit > 0;
             // readable = strong contrast with the ink and a calm patch of picture
             for (const ink of job.inks) {
               // judged by the worst part of the patch as much as its average, so a word never
               // straddles a light roof and a dark wall
-              const contrast = Math.max(ink.L - (mean + max) / 2, (mean + min) / 2 - ink.L) - dev;
-              const score = (1 - contrast) * 10 + Math.abs(r - job.home) * 0.45 + (clash ? 50 : 0);
-              if (!best || score < best.score) best = { score, r, x, y, color: ink.color, contrast, clash };
+              // the title is judged by the very worst spot under it and barely cares which row it gets
+              const contrast = job.tall ? Math.max(ink.L - max, min - ink.L) - dev
+                                        : Math.max(ink.L - (mean + max) / 2, (mean + min) / 2 - ink.L) - dev;
+              const score = (1 - contrast) * 10 + Math.abs(r - job.home) * (job.tall ? 0.08 : 0.45) + (clash ? 50 : 0) + (near ? 30 : 0);
+              if (!best || score < best.score) best = { score, r, x, y, color: ink.color, contrast, clash: clash || near };
             }
           }
         }
