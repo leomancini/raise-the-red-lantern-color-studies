@@ -225,6 +225,7 @@
     cards.forEach((c) => c.classList.toggle("current", c === card));
     document.title = title(PAGES[+card.dataset.index]);  // tab title is just the colour
     history.replaceState(null, "", "#" + PAGES[+card.dataset.index]);   // a reload comes back to this card
+    document.querySelector('link[rel="icon"]').href = `favicon-${PAGES[+card.dataset.index]}.svg`;   // the tab icon follows the card
     setPreview(PAGES[+card.dataset.index]);
   };
   const nearest = () => {
