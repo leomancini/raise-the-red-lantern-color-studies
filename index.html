@@ -8,9 +8,9 @@
 <title>Red</title>
 <link rel="icon" type="image/svg+xml" href="favicon-red.svg">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Colour tributes">
-<meta property="og:url" content="https://rtrl-tribute.leo.gd/gallery">
-<meta property="og:image" content="https://rtrl-tribute.leo.gd/og-red.jpg">
+<meta property="og:title" content="Color studies">
+<meta property="og:url" content="https://rtrl-color-studies.leo.gd/gallery">
+<meta property="og:image" content="https://rtrl-color-studies.leo.gd/og-red.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,8 +22,8 @@
   const setPreview = (page) => {
     const set = (key, value) => document.querySelector(`meta[property="og:${key}"]`).setAttribute("content", value);
     set("title", page[0].toUpperCase() + page.slice(1));
-    set("image", `https://rtrl-tribute.leo.gd/og-${page}.jpg`);
-    set("url", `https://rtrl-tribute.leo.gd/gallery/${page}`);
+    set("image", `https://rtrl-color-studies.leo.gd/og-${page}.jpg`);
+    set("url", `https://rtrl-color-studies.leo.gd/gallery/${page}`);
   };
   if (/^#[a-z]+$/.test(location.hash)) setPreview(location.hash.slice(1));
 </script>

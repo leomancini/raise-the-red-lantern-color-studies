@@ -1,4 +1,4 @@
-// Text sets for the tribute pages. Everything here comes from the film itself: its characters,
+// Text sets for the color study pages. Everything here comes from the film itself: its characters,
 // setting, chapters, credits and awards. The short English lines describe things that happen or are
 // seen in the film, phrased a little poetically; names, credits and awards are plain fact. No dialogue
 // is quoted.

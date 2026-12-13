@@ -1,9 +1,9 @@
-# Colour tributes
+# Color studies
 
-Nine full-screen colour studies — red, rose, amber, gold, grey, white, blue, purple, black —
+Nine full-screen color studies — red, rose, amber, gold, grey, white, blue, purple, black —
 each a generated background with blended type moving across it.
 
-Live: https://rtrl-tribute.leo.gd
+Live: https://rtrl-color-studies.leo.gd
 
 ## Pages
 
@@ -11,7 +11,7 @@ Live: https://rtrl-tribute.leo.gd
 - `share/amber.html`, … — share pages: Amber's link preview, opening the gallery on that card
 - `cycle.html` — full-screen slideshow, fading to black between pages
 - `red.html`, `rose.html`, … — the individual pages (`?t=1`, `?t=2` pick the other text sets)
-- `tribute.css`, `texts.js` — shared styles and the text for every page
+- `color-studies.css`, `texts.js` — shared styles and the text for every page
 
 Addresses on the site (mapped to the files by `.htaccess`):
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Make the share pages: share/<name>.html for each colour, served as
-# https://rtrl-tribute.leo.gd/gallery/<name> (see .htaccess), so that is a real address with that colour's own link preview (title and picture). Link previewers
+# https://rtrl-color-studies.leo.gd/gallery/<name> (see .htaccess), so that is a real address with that colour's own link preview (title and picture). Link previewers
 # never see the "#amber" part of an address, so a preview can't follow it; it can follow a path.
 # A person who opens the page is sent straight on to the gallery, opened on that card.
 # Usage: sh process/share.sh              (all pages, run from the repo root)
@@ -25,8 +25,8 @@ for n in $pages; do
 <link rel="icon" type="image/svg+xml" href="/favicon-$n.svg">
 <meta property="og:type" content="website">
 <meta property="og:title" content="$title">
-<meta property="og:url" content="https://rtrl-tribute.leo.gd/gallery/$n">
-<meta property="og:image" content="https://rtrl-tribute.leo.gd/og-$n.jpg">
+<meta property="og:url" content="https://rtrl-color-studies.leo.gd/gallery/$n">
+<meta property="og:image" content="https://rtrl-color-studies.leo.gd/og-$n.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">

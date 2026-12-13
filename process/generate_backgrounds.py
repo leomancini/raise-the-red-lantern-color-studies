@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the tribute backgrounds with Gemini's image model ("Nano Banana").
+"""Generate the color study backgrounds with Gemini's image model ("Nano Banana").
 
 Usage:  python3 process/generate_backgrounds.py [red blue amber ...]   (key in GEMINI_API_KEY or .env)
         NANO_BANANA_MODEL=<model id> overrides the automatic model pick.
