@@ -203,9 +203,19 @@ const TEXTS = {
   let i = 0;
   const show = (n) => {
     i = ((n % sets.length) + sets.length) % sets.length;
-    fill(tracks[0], sets[i].top);
+    // never show the same words twice on screen: skip any small item that repeats the header
+    // (colour, season), the marquee, or an earlier small item
+    const seen = new Set([...[...document.querySelectorAll(".meta span")].map((el) => el.textContent), ...sets[i].big]
+      .map((txt) => txt.trim().toLowerCase()));
+    const fresh = (items) => items.filter((txt) => {
+      const key = txt.trim().toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    fill(tracks[0], fresh(sets[i].top));
     fill(tracks[1], sets[i].big, 1.4, 120);
-    fill(tracks[2], sets[i].bottom);
+    fill(tracks[2], fresh(sets[i].bottom));
     history.replaceState(null, "", i ? `?t=${i}` : location.pathname);
     place();
   };
@@ -213,7 +223,7 @@ const TEXTS = {
   // ---- placing the small lines on a grid ----
   // Brightness of the picture under a rectangle of the page (the image is drawn "cover", centred).
   const map = (typeof LUMA !== "undefined" && LUMA[page]) || "";
-  const MW = 64, MH = 36;
+  const MW = 128, MH = 72;
   const under = (x, y, w, h) => {
     if (!map) return { mean: 0.5, dev: 0 };
     const W = innerWidth, H = innerHeight;
@@ -242,10 +252,26 @@ const TEXTS = {
     const cap = 0.708 * em, above = 0.232 * em;          // capital height, and the empty space above it in a line
     const colW = (W - 2 * pad) / COLS;
     const pitch = (H - 2 * pad - cap) / (ROWS - 1);      // first row's capitals touch the top padding, last row's the bottom
-    // rows taken by the title block (header line + big marquee)
-    const block = document.querySelector("main").children;
-    const top = block[0].getBoundingClientRect().top - 0.9 * em;
-    const bottom = block[block.length - 1].getBoundingClientRect().bottom + 0.5 * em;
+    // The marquee band: try it on every grid row and keep the one where the whole width of picture
+    // behind it is calmest and contrasts most with its ink (leaning gently towards the middle).
+    const big = tracks[1].parentElement;
+    const bandH = big.getBoundingClientRect().height;
+    const bigLight = lightness(tracks[1].querySelector("span:not(.han)") || big) > 0.5;
+    let band = null;
+    // a page can pin the band to a row (--marquee-row) when the best-contrast rows would cover the
+    // very thing the picture is about, such as the lit doors on blue
+    const pinned = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--marquee-row"), 10);
+    for (let r = 1; r < ROWS - 1; r++) {
+      if (pinned && r !== pinned) continue;
+      const y = pad + r * pitch - 0.16 * bandH;          // the letters' tops sit on the row line
+      if (y + bandH > H - pad - pitch * 0.6) break;      // keep a row free underneath
+      const { mean, dev } = under(0, y + 0.16 * bandH, W, 0.72 * bandH);
+      const score = ((bigLight ? mean : 1 - mean) + 1.5 * dev) * 10 + Math.abs(y + bandH / 2 - H / 2) / H * 4;
+      if (!band || score < band.score) band = { score, y, r };
+    }
+    if (!band) band = { y: (H - bandH) / 2, r: 3 };
+    big.style.top = band.y + "px";
+    const top = band.y + 0.1 * bandH - 0.8 * em, bottom = band.y + 0.92 * bandH + 0.5 * em;
     const rows = [];
     for (let r = 0; r < ROWS; r++) {
       const y = pad + r * pitch;
@@ -253,10 +279,24 @@ const TEXTS = {
     }
     const taken = [];                                    // {r, x0, x1}
     const gap = 2.6 * em;
-    const groups = [[tracks[0], 0], [tracks[2], ROWS - 1]];   // each group and the row it would like to be near
+    // each group and the row it would like to be near: the header (colour, film title, season) just
+    // above the marquee, the top line near the top, the bottom line near the bottom
+    const groups = [[document.querySelector(".meta"), Math.max(0, band.r - 1)], [tracks[0], 0], [tracks[2], ROWS - 1]];
     const jobs = [];
+    const css = getComputedStyle(document.documentElement);
+    const duo = css.getPropertyValue("--ink-on-dark").trim() && css.getPropertyValue("--ink-on-light").trim()
+      ? [css.getPropertyValue("--ink-on-dark").trim(), css.getPropertyValue("--ink-on-light").trim()] : null;
     for (const [track, home] of groups)
-      for (const el of track.children) jobs.push({ el, home, w: el.getBoundingClientRect().width, light: lightness(el) > 0.5 });
+      for (const el of track.children) {
+        el.style.color = "";
+        // a page may offer two inks (--ink-on-dark, --ink-on-light); each item then takes whichever
+        // suits the patch of picture it lands on. Otherwise the item keeps its one colour.
+        const title = el.classList.contains("han") && track.classList.contains("meta");   // keeps its own colour
+        const inks = duo && !title ? [{ light: true, color: duo[0] }, { light: false, color: duo[1] }]
+                         : [{ light: lightness(el) > 0.5, color: "" }];
+        const box = el.getBoundingClientRect();
+        jobs.push({ el, home, w: box.width, h: box.height, tall: el.classList.contains("han") && track.classList.contains("meta"), inks });
+      }
     jobs.sort((a, b) => b.w - a.w);                      // long lines first: they have the fewest places to go
     for (const job of jobs) {
       let best = null;
@@ -269,19 +309,24 @@ const TEXTS = {
             if (x < pad - 1 || x + job.w > W - pad + 1) continue;
             const clash = taken.some((t) => t.r === r && x < t.x1 + gap && x + job.w > t.x0 - gap);
             if (clash && strict) continue;
-            const { mean, dev } = under(x, y - 0.3 * em, job.w, cap + 0.6 * em);
+            const { mean, dev } = job.tall ? under(x, y + cap / 2 - job.h / 2, job.w, job.h)
+                                           : under(x, y - 0.3 * em, job.w, cap + 0.6 * em);
             // readable = strong contrast with the ink and a calm patch of picture
-            const murk = job.light ? mean + 2 * dev : 1 - mean + 2 * dev;
-            const score = murk * 10 + Math.abs(r - job.home) * 0.45 + (clash ? 50 : 0);
-            if (!best || score < best.score) best = { score, r, x, y };
+            for (const ink of job.inks) {
+              const murk = (ink.light ? mean : 1 - mean) + 2.5 * dev;
+              const score = murk * 10 + Math.abs(r - job.home) * 0.45 + (clash ? 50 : 0);
+              if (!best || score < best.score) best = { score, r, x, y, color: ink.color };
+            }
           }
         }
         if (best) break;
       }
       if (!best) continue;
       taken.push({ r: best.r, x0: best.x, x1: best.x + job.w });
+      job.el.style.color = best.color;
       job.el.style.left = best.x + "px";
-      job.el.style.top = best.y - above + "px";
+      // capitals sit exactly on the row line; the larger film title is centred on it
+      job.el.style.top = (job.tall ? best.y + cap / 2 - job.h / 2 : best.y - above) + "px";
     }
   }
   addEventListener("resize", place);

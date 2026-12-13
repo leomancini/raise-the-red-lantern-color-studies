@@ -93,31 +93,24 @@ body.ready { opacity: 1; }
 .lc { font-style: normal; text-transform: lowercase; }
 
 /* ---------- header: colour · title · season, the title truly centred ---------- */
-main {
-  display: grid;
-  align-content: var(--main-at, center);              /* a page can move the title block: start | center | end */
-  padding-block: var(--main-pad, 0);
-  gap: clamp(.75rem, 2.2vh, 1.75rem);
-  min-height: 0;
-}
+/* The title block is placed by texts.js too: the marquee band goes on the grid rows where the
+   picture is calmest across the full width, and the colour, season and film title are grid items. */
+main { display: contents; }
 .meta {
-  display: grid;
-  /* the film title sits in the centre by default; a page can move it to wherever its image leaves
-     it readable with --title-at: start | end (it then sits beside the left or right label) */
-  grid-template-columns: var(--meta-cols, 1fr auto 1fr);
-  column-gap: 2.2em;
-  align-items: baseline;
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  pointer-events: none;
   font-weight: 700;
   letter-spacing: .16em;
   mix-blend-mode: var(--blend-meta, hard-light);
 }
-.meta > :last-child { text-align: right; margin-right: -.16em; }
+.meta span { position: absolute; white-space: nowrap; }
 .meta .han {
   font: 900 1.7em/1 var(--han-display);
   letter-spacing: .32em;
   margin-right: -.32em;
   color: var(--title-ink, var(--glow));
-  justify-self: var(--title-at, center);
 }
 
 /* ---------- the marquee: heavy Chinese serif against light Latin italic ---------- */
@@ -125,6 +118,8 @@ main {
 .marquee:not(.big) { white-space: normal; }
 
 .marquee.big {
+  position: absolute;
+  left: 0; right: 0; top: 38%;
   font-size: var(--display);
   line-height: 1.12;                                 /* room for CJK ascent and Latin descenders */
   mix-blend-mode: var(--blend-big, screen);
