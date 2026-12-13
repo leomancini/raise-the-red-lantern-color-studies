@@ -49,6 +49,7 @@
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
+    touch-action: pan-y pinch-zoom;                      /* sideways swipes are handled by the script */
     /* the only fade: the whole gallery comes up from black once everything has loaded */
     opacity: 0;
     transition: opacity 5s ease-in-out;
@@ -310,25 +311,46 @@
   Promise.all([...images, ...frames]).then(() => setTimeout(reveal, 300));
   setTimeout(reveal, 10000);                             // never stay black if something fails to load
 
-  // Mouse drag, for desktops without a trackpad or touch screen.
+  // Dragging with a finger or the mouse. A short pull is enough: past a small threshold the row
+  // carries on to the next card instead of springing back.
   let drag = null;
+  const threshold = () => Math.max(18, Math.min(48, cards[0].offsetWidth * 0.04));
   row.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "mouse" || e.target.closest("button")) return;
+    if (e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
     cancelAnimationFrame(anim); anim = null;
-    drag = { x: e.clientX, left: row.scrollLeft };
+    unwrap();                                            // start from a real card, so there is one on each side
+    drag = { x: e.clientX, left: row.scrollLeft, from: pos };
     dragging = true; free();
     row.setPointerCapture(e.pointerId);
   });
   row.addEventListener("pointermove", (e) => { if (drag) row.scrollLeft = drag.left - (e.clientX - drag.x); });
-  const drop = () => {
+  const drop = (e) => {
     if (!drag) return;
+    const dx = e.clientX - drag.x, from = drag.from;
     drag = null; dragging = false;
     pos = cards.indexOf(nearest());
+    if (pos === from && Math.abs(dx) > threshold()) pos = from + (dx < 0 ? 1 : -1);
     setCurrent(cards[pos]);
     glide(centreOf(cards[pos]));
   };
   row.addEventListener("pointerup", drop);
   row.addEventListener("pointercancel", drop);
+
+  // Trackpad swipes: a small sideways push steps one card; the tail of the same gesture is ignored.
+  let pushed = 0, locked = false, lastPush = 0, quiet;
+  addEventListener("wheel", (e) => {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+    if (!d) return;
+    e.preventDefault();
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { locked = false; pushed = 0; lastPush = 0; }, 110);
+    const size = Math.abs(d);
+    if (locked && size > lastPush * 1.8 + 6) { locked = false; pushed = 0; }   // a fresh push during the old one's coast
+    lastPush = size;
+    if (locked) return;
+    pushed += d;
+    if (Math.abs(pushed) > 22) { locked = true; step(pushed > 0 ? 1 : -1); pushed = 0; }
+  }, { passive: false });
 </script>
 </body>
 </html>
