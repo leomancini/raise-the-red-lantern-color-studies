@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the three tribute backgrounds with Gemini's image model ("Nano Banana").
+"""Generate the tribute backgrounds with Gemini's image model ("Nano Banana").
 
-Usage:  GEMINI_API_KEY=... python3 process/generate_backgrounds.py [red blue amber ...]
+Usage:  python3 process/generate_backgrounds.py [red blue amber ...]   (key in GEMINI_API_KEY or .env)
         NANO_BANANA_MODEL=<model id> overrides the automatic model pick.
 
 Each background is a new image; a film still is sent only as a colour/lighting reference.
@@ -13,6 +13,13 @@ HERE = Path(__file__).resolve().parent
 # reference frames are kept outside this repo; point REFERENCE_STILLS at the folder that holds them
 STILLS = Path(os.environ.get("REFERENCE_STILLS", HERE.parent.parent / "raise-the-red-lantern-scenes" / "stills"))
 API = "https://generativelanguage.googleapis.com/v1beta"
+# the key comes from the environment, or from a .env file in the repo root (which git ignores)
+ENV = HERE.parent / ".env"
+if ENV.exists():
+    for line in ENV.read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"\''))
 KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
 
 COMMON = (
@@ -53,6 +60,18 @@ JOBS = {
                "A violet silk opera costume with a pale fur collar hanging on a wooden stand in a dark"
                " room, painted opera masks dimly visible on the wall behind, deep black shadows, violet"
                " and plum tones. No people. Full-bleed, no borders or bars." + COMMON),
+    "umber": ("scene_12.png",
+              "A dim ancestral hall inside an old Shanxi courtyard mansion: dark sandalwood panelling,"
+              " a low altar table with a bronze incense burner and a thin thread of smoke rising, a"
+              " string of wooden prayer beads, tall shadowy scroll frames on the wall with nothing"
+              " legible on them, deep umber, walnut and tobacco browns with faint dull-gold edges, one"
+              " small red lantern hanging unlit at one side. No people. Full-bleed, no borders or bars." + COMMON),
+    "jade": ("scene_25.png",
+             "A quiet bedchamber in a traditional Chinese courtyard house in cool soft daylight, all in"
+             " pale celadon and jade green: sheer green silk bed curtains, a celadon porcelain vase, a"
+             " small jade Buddha figure on a carved dressing table beside a round mirror and a pair of"
+             " scissors, grey-green walls, one small red lantern glowing in a corner. No people."
+             " Full-bleed, no borders or bars." + COMMON),
     "rose": ("scene_31.png",
              "A pale rose paper lattice window in a traditional Chinese room in soft diffuse daylight,"
              " geometric wooden lattice, blush pink and dusty rose tones, the soft shadow of a hanging"

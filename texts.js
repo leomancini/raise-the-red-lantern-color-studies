@@ -54,7 +54,7 @@ const TEXTS = {
   amber: [
     { // the second mistress, the compound
       top: ["Autumn", "秋", "乔家大院", "Qiao Family Compound", "Qixian, Shanxi"],
-      big: ["二太太", "Second mistress", "卓云", "Zhuoyun", "陈家大院", "The Chen compound"],
+      big: ["陈家大院", "The Chen compound", "四院", "Four courtyards", "屋顶", "The rooftops"],
       bottom: ["Four houses, one master", "Grey brick under tiled eaves", "Her father's flute, burned"],
     },
     { // awards
@@ -74,10 +74,10 @@ const TEXTS = {
       big: ["丫鬟", "The maid", "雁儿", "Yan'er", "雪", "Snow"],
       bottom: ["Lanterns lit in secret", "Red paper burning on snow", "A servant's dream of red"],
     },
-    { // the first house
-      top: ["The eldest house", "大太太", "The master's son"],
-      big: ["大太太", "First mistress", "毓如", "Yuru", "飞浦", "Feipu"],
-      bottom: ["金淑媛", "Jin Shuyuan", "A flute across the rooftops"],
+    { // the maid's secret
+      top: ["A maid who wished to be a mistress", "Found out"],
+      big: ["私点灯笼", "Lanterns lit in secret", "规矩", "The rule", "跪", "Kneeling"],
+      bottom: ["She would not say sorry", "Carried out through the snow"],
     },
     { // presented by
       top: ["Presented by", "In association with", "1991"],
@@ -151,6 +151,40 @@ const TEXTS = {
       top: ["The third house", "A game for four", "Night"],
       big: ["麻将", "Mahjong", "高医生", "Doctor Gao", "秘密", "A secret"],
       bottom: ["A foot beneath the table", "Seen, then spoken in wine"],
+    },
+  ],
+  umber: [
+    { // the first mistress
+      top: ["The first house", "大院", "Incense in the hall", "The eldest wife"],
+      big: ["大太太", "First mistress", "毓如", "Yuru", "念佛", "Chanting sutras"],
+      bottom: ["Prayer beads between her fingers", "First at the family table", "A grown son"],
+    },
+    { // her son
+      top: ["The master's eldest son", "Home for a visit"],
+      big: ["飞浦", "Feipu", "笛声", "The sound of a flute", "儿子", "The son"],
+      bottom: ["A flute heard from the roof", "A silk pouch, given and returned", "Gone again on business"],
+    },
+    { // played by
+      top: ["Played by", "The senior house"],
+      big: ["金淑媛", "Jin Shuyuan", "长房", "The senior house", "香", "Incense"],
+      bottom: ["Old before the story begins", "She asks for nothing now"],
+    },
+  ],
+  jade: [
+    { // the second mistress
+      top: ["The second house", "二院", "A warm welcome"],
+      big: ["二太太", "Second mistress", "卓云", "Zhuoyun", "笑脸", "A smiling face"],
+      bottom: ["A gift of silk", "A daughter, not a son", "Kind words at the door"],
+    },
+    { // the haircut
+      top: ["The haircut", "A slip of the scissors"],
+      big: ["剪刀", "Scissors", "耳朵", "An ear", "头发", "Hair"],
+      bottom: ["Cut too close", "Lanterns for the wounded"],
+    },
+    { // the doll
+      top: ["Found in the maid's room", "Stuck with needles"],
+      big: ["布偶", "A cloth doll", "针", "Needles", "名字", "A name"],
+      bottom: ["Songlian's name in another hand", "The maid could not write"],
     },
   ],
   rose: [

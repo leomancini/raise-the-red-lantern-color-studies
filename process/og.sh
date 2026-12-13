@@ -4,7 +4,7 @@
 # Usage: sh process/og.sh                 (all pages, run from the repo root)
 #        sh process/og.sh red blue        (only these)
 # Needs Google Chrome and ffmpeg. Set CHROME if Chrome is somewhere else.
-# Run it on a Mac: the pages use the system's Songti SC, PingFang SC and Avenir Next.
+# The pages load their fonts from Google Fonts, so this needs a network connection.
 set -e
 cd "$(dirname "$0")/.."
 CHROME=${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}
@@ -18,7 +18,7 @@ fi
 for n in $pages; do
   # drawn at twice the size, then scaled down, so the type stays crisp
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="$tmp/profile" \
-    --window-size=1200,630 --force-device-scale-factor=2 --virtual-time-budget=4000 \
+    --window-size=1200,630 --force-device-scale-factor=2 --virtual-time-budget=9000 \
     --screenshot="$tmp/$n.png" "file://$PWD/$n.html?nofade" >/dev/null 2>&1
   ffmpeg -v error -y -i "$tmp/$n.png" -vf "scale=1200:630:flags=lanczos" -q:v 3 "og-$n.jpg"
   echo "og-$n.jpg"

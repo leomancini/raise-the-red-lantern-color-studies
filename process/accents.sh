@@ -6,7 +6,7 @@
 # Each entry is name:threshold — how much redder than green/blue a pixel must be to count as accent.
 set -e
 cd "$(dirname "$0")/.."
-for job in gold:85 grey:22 white:26 blue:30 black:30; do
+for job in gold:85 grey:22 white:26 blue:30 black:30 umber:75 jade:45; do
   n=${job%%:*}; t=${job##*:}
   m="clip((r(X,Y)-max(g(X,Y),b(X,Y))-$t)*255/40,0,255)"
   ffmpeg -v error -y -i "source/bg-$n.png" -filter_complex \
