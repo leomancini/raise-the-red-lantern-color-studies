@@ -68,6 +68,7 @@
     opacity: .35;
     transform: scale(.94);
     transition: opacity .35s ease, transform .35s ease;
+    will-change: transform, opacity;                     /* each card is its own layer, so the track has nothing to repaint */
   }
   .card.current { opacity: 1; transform: none; }
   .row.jump .card { transition: none; }                  /* no flicker when looping round */
@@ -240,25 +241,44 @@
     if (card === current) return;
     if (current) current.classList.remove("current");
     current = card;
-    card.classList.add("current");
-    document.title = title(PAGES[+card.dataset.index]);  // tab title is just the colour
-    history.replaceState(null, "", "#" + PAGES[+card.dataset.index]);   // a reload comes back to this card
-    document.querySelector('link[rel="icon"]').href = `favicon-${PAGES[+card.dataset.index]}.svg`;   // the tab icon follows the card
-    setPreview(PAGES[+card.dataset.index]);
+    card.classList.add("current");                       // only the highlight changes while the row is moving
+  };
+  // The tab title, address and icon catch up once the row is at rest: changing them mid-swipe
+  // costs a frame or two on a phone, and Safari refuses address changes that come too fast.
+  let announced = null;
+  const announce = () => {
+    const page = PAGES[+current.dataset.index];
+    if (page === announced) return;
+    announced = page;
+    document.title = title(page);                        // tab title is just the colour
+    try { history.replaceState(null, "", "#" + page); } catch {}   // a reload comes back to this card
+    document.querySelector('link[rel="icon"]').href = `favicon-${page}.svg`;   // the tab icon follows the card
+    setPreview(page);
   };
 
   // Every card is a live page with a drifting marquee, and a phone can't animate all of them and
   // slide the row at once. So the marquees hold still while the row is moving, and at rest only
   // the cards on screen run. The drift is slow enough that the pause doesn't show.
+  const found = new Map(), playing = new Map();
   const marquees = (card) => {
-    try { return [...card.querySelector("iframe").contentDocument.querySelectorAll(".marquee.big .track")]; }
-    catch { return []; }                                 // file:// pages can't reach into their frames
+    if (found.has(card)) return found.get(card);
+    let list = [];
+    try { list = [...card.querySelector("iframe").contentDocument.querySelectorAll(".marquee.big .track")]; }
+    catch { found.set(card, list); }                     // file:// pages can't reach into their frames
+    if (list.length) found.set(card, list);              // not found yet just means the page is still loading
+    return list;
   };
-  const play = (card, on) => marquees(card).forEach((m) => { m.style.animationPlayState = on ? "" : "paused"; });
+  const play = (card, on) => {
+    if (playing.get(card) === on) return;
+    const list = marquees(card);
+    if (list.length) playing.set(card, on);
+    list.forEach((m) => { m.style.animationPlayState = on ? "" : "paused"; });
+  };
   const hold = () => cards.forEach((c) => play(c, false));
   const rest = () => {
     const reach = row.clientWidth / 2 + cards[0].offsetWidth;
     cards.forEach((c, i) => play(c, Math.abs(at[i] - x) < reach));
+    announce();
   };
 
   let anim = null;
@@ -336,12 +356,25 @@
     cancelAnimationFrame(anim); anim = null;
     unwrap();                                            // start from a real card, so there is one on each side
     hold();
-    drag = { id: e.pointerId, x: e.clientX, last: e.clientX, left: x, from: pos,
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, left: x, from: pos,
+             sure: e.pointerType !== "touch",            // a finger has to show it is going sideways first
              trail: [{ t: e.timeStamp, x: e.clientX }] };
     try { row.setPointerCapture(e.pointerId); } catch {}
   });
   row.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.sure) {
+      const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+      if (dx < 6 && dy < 6) return;
+      if (dy > dx * 1.5) {                               // an up-and-down swipe is not for the row: let go of it
+        pos = drag.from; drag = null;
+        setCurrent(cards[pos]);
+        glide(at[pos], 200);
+        return;
+      }
+      drag.sure = true;
+      drag.x = e.clientX; drag.left = x;                 // start from here, so the row doesn't jump
+    }
     drag.last = e.clientX;
     drag.trail.push({ t: e.timeStamp, x: e.clientX });
     while (drag.trail.length > 2 && e.timeStamp - drag.trail[0].t > 100) drag.trail.shift();   // the last 100 ms
@@ -368,6 +401,8 @@
     // the glide's opening speed is 3 × distance ÷ time, so pick the time that matches the finger
     glide(to, flick ? Math.max(180, Math.min(420, 3 * far / Math.abs(speed))) : 280);
   };
+  // older iPhones only half honour touch-action: stop them panning the page under a one-finger swipe
+  row.addEventListener("touchmove", (e) => { if (e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   row.addEventListener("pointerup", drop);
   row.addEventListener("pointercancel", drop);
 
