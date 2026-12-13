@@ -337,20 +337,35 @@
   row.addEventListener("pointerup", drop);
   row.addEventListener("pointercancel", drop);
 
-  // Trackpad swipes: a small sideways push steps one card; the tail of the same gesture is ignored.
-  let pushed = 0, locked = false, lastPush = 0, quiet;
+  // Trackpad swipes: one push steps one card, however hard it was flicked. After a step, the rest of
+  // that gesture (the finger still speeding up, then the long coast macOS adds) is ignored. A new
+  // step needs either a pause, or the coast clearly dying down and then a fresh push or a reversal.
+  let pushed = 0, locked = false, peak = 0, low = 0, falling = false, sign = 0, steppedAt = 0, quiet;
+  const unlock = () => { locked = false; pushed = 0; };
   addEventListener("wheel", (e) => {
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
     if (!d) return;
     e.preventDefault();
     clearTimeout(quiet);
-    quiet = setTimeout(() => { locked = false; pushed = 0; lastPush = 0; }, 110);
+    quiet = setTimeout(unlock, 140);
     const size = Math.abs(d);
-    if (locked && size > lastPush * 1.8 + 6) { locked = false; pushed = 0; }   // a fresh push during the old one's coast
-    lastPush = size;
-    if (locked) return;
+    if (locked) {
+      if (!falling) {                                    // still the push itself: wait for it to pass its peak
+        peak = Math.max(peak, size);
+        if (size < peak * 0.6) { falling = true; low = size; }
+        return;
+      }
+      const fresh = size > low * 3 + 12 || (Math.sign(d) !== sign && size > 8);
+      low = Math.min(low, size);
+      if (!fresh || performance.now() - steppedAt < 220) return;
+      unlock();
+    }
     pushed += d;
-    if (Math.abs(pushed) > 22) { locked = true; step(pushed > 0 ? 1 : -1); pushed = 0; }
+    if (Math.abs(pushed) > 22) {
+      locked = true; falling = false; peak = size; sign = Math.sign(pushed); steppedAt = performance.now();
+      step(sign);
+      pushed = 0;
+    }
   }, { passive: false });
 </script>
 </body>
