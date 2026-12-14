@@ -131,7 +131,7 @@ main { display: contents; }
 .marquee.big .track {
   display: inline-flex;
   align-items: baseline;
-  animation: slide var(--speed, 200s) linear infinite reverse;
+  animation: slide var(--speed, 200s) linear infinite;
   will-change: transform;
   backface-visibility: hidden;
 }
