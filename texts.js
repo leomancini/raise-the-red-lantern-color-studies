@@ -54,7 +54,7 @@ const TEXTS = {
   amber: [
     { // the second mistress, the compound
       top: ["Autumn", "秋", "乔家大院", "Qiao Family Compound", "Qixian, Shanxi"],
-      big: ["陈家大院", "The Chen compound", "四院", "Four courtyards", "屋顶", "The rooftops"],
+      big: ["陈家大院", "The Chen compound", "四座院落", "Four courtyards", "屋顶", "The rooftops"],
       bottom: ["Four houses, one master", "Grey brick under tiled eaves", "Her father's flute, burned"],
     },
     { // awards
@@ -139,12 +139,12 @@ const TEXTS = {
   purple: [
     { // the third mistress
       top: ["The third house", "三院", "Opera masks on the walls"],
-      big: ["梅珊", "Meishan", "何赛飞", "He Saifei", "戏子", "The opera singer"],
+      big: ["梅珊", "Meishan", "何赛飞", "He Saifei", "名伶", "The opera star"],
       bottom: ["Her voice wakes the house", "Mahjong past midnight", "Doctor Gao"],
     },
     { // the stage
       top: ["Costume", "Mask", "Song"],
-      big: ["京剧", "Peking opera", "脸谱", "Painted masks", "戏服", "Stage costume"],
+      big: ["京剧", "Peking opera", "脸谱", "Painted faces", "戏服", "Stage costume"],
       bottom: ["Sung to the roofs at daybreak", "Her voice still turning on a record"],
     },
     { // the game
