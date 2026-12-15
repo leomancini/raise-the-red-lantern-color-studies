@@ -1,3 +1,13 @@
+// Inside a gallery card, the card says how big 1rem is, so a small card is a miniature of the
+// page rather than a cramped phone layout (see measure() in gallery.js).
+try {
+  const rem = frameElement && frameElement.dataset.rem;
+  if (rem) {
+    document.documentElement.style.fontSize = rem;
+    document.documentElement.style.webkitTextSizeAdjust = "100%";   // iPhones must not enlarge the small text
+  }
+} catch {}
+
 // Text sets for the color study pages. Everything here comes from the film itself: its characters,
 // setting, chapters, credits and awards. The short English lines describe things that happen or are
 // seen in the film, phrased a little poetically; names, credits and awards are plain fact. No dialogue

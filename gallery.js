@@ -78,10 +78,24 @@ row.addEventListener("click", (e) => {
 // x is how far the track is pulled to the left, in px. at[i] is the x that centres card i;
 // measured once per layout, so moving the row never has to read the page.
 let x = 0, at = [];
-const DRAWN = 1000;                                    // the narrowest a card's page is ever laid out, in px
+// A card smaller than this is a miniature: its page keeps the proportions it has at this width.
+// The page isn't laid out big and shrunk (fifteen of those is more than a phone's memory holds);
+// instead the card tells its page how big 1rem is, and every size in the page follows from that.
+const DRAWN = 1000;
 const measure = () => {
   at = cards.map((c) => c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2);
-  row.style.setProperty("--shrink", Math.min(1, cards[0].offsetWidth / DRAWN));   // smaller cards show it scaled down
+  const rem = Math.min(1, cards[0].offsetWidth / DRAWN) * 16 + "px";
+  cards.forEach((c) => {
+    const frame = c.querySelector("iframe");
+    if (frame.dataset.rem === rem) return;
+    frame.dataset.rem = rem;                             // texts.js reads this as the page starts
+    try {                                                // and a page that is already up is told now
+      const doc = frame.contentDocument;
+      if (!doc || doc.readyState === "loading" || !doc.querySelector(".marquee")) return;
+      doc.documentElement.style.fontSize = rem;
+      frame.contentWindow.dispatchEvent(new Event("resize"));
+    } catch {}                                           // file:// pages can't reach into their frames
+  });
 };
 const moveTo = (to) => { x = to; track.style.transform = `translate3d(${-x}px,0,0)`; };
 const nearest = () => {
